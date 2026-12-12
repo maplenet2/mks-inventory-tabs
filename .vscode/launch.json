@@ -1,0 +1,49 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Client",
+      "presentation": {
+        "group": "Mod Development - invtabs",
+        "order": 0
+      },
+      "projectName": "invtabs-_template",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\clientRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\clientRunVmArgs.txt",
+        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\_template\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    },
+    {
+      "type": "java",
+      "request": "launch",
+      "name": "Server",
+      "presentation": {
+        "group": "Mod Development - invtabs",
+        "order": 1
+      },
+      "projectName": "invtabs-_template",
+      "mainClass": "net.neoforged.devlaunch.Main",
+      "args": [
+        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\serverRunProgramArgs.txt"
+      ],
+      "vmArgs": [
+        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\serverRunVmArgs.txt",
+        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\_template\\bin\\main"
+      ],
+      "cwd": "${workspaceFolder}\\run",
+      "env": {},
+      "console": "internalConsole",
+      "shortenCommandLine": "none"
+    }
+  ]
+}
