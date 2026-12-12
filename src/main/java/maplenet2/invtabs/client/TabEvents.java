@@ -22,6 +22,7 @@ public final class TabEvents {
         gameBus.addListener(TabEvents::onContainerBackground);
         gameBus.addListener(TabEvents::onRenderPost);
         gameBus.addListener(EventPriority.HIGH, TabEvents::onMousePressed);
+        gameBus.addListener(EventPriority.HIGH, TabEvents::onMouseScrolled);
         gameBus.addListener(TabEvents::onKeyPressed);
         gameBus.addListener(EventPriority.LOWEST, TabEvents::onOpening);
         gameBus.addListener(TabEvents::onClosing);
@@ -30,7 +31,7 @@ public final class TabEvents {
 
     /** Container screens: after the panel, before slots, items and tooltips. */
     private static void onContainerBackground(ContainerScreenEvent.Render.Background e) {
-        if (TabBar.layout(e.getContainerScreen())) TabBar.render(e.getGuiGraphics());
+        if (TabBar.layout(e.getContainerScreen())) TabBar.render(e.getGuiGraphics(), e.getMouseX(), e.getMouseY());
     }
 
     /** Other screens draw the whole row here (on top). Every screen draws the tab tooltip here. */
@@ -41,22 +42,48 @@ public final class TabEvents {
         if (!(screen instanceof AbstractContainerScreen<?>)) {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 300.0F);
-            TabBar.render(g);
+            TabBar.render(g, e.getMouseX(), e.getMouseY());
             g.pose().popPose();
         }
         TabBar.renderTooltip(g, Minecraft.getInstance().font, e.getMouseX(), e.getMouseY());
     }
 
-    /** A click on a tab never reaches the screen (so it can't drop the carried item as an "outside" click). */
+    /**
+     * A click on a tab or an arrow never reaches the screen (so it can't drop the carried item as an "outside" click).
+     * When the bar has arrows, no click anywhere on it does (e.g. where an arrow is hidden at the end of the row).
+     */
     private static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre e) {
         if (e.getButton() != 0 || !TabBar.layout(e.getScreen())) return;
-        TabDefinition tab = TabBar.tabAt(e.getMouseX(), e.getMouseY());
-        if (tab == null) return;
+        double mx = e.getMouseX();
+        double my = e.getMouseY();
+        int arrow = TabBar.arrowAt(mx, my);
+        if (arrow != 0) {
+            e.setCanceled(true);
+            if (TabBar.scroll(arrow)) playClick();
+            return;
+        }
+        TabDefinition tab = TabBar.tabAt(mx, my);
+        if (tab == null) {
+            if (TabBar.scrollableAt(mx, my)) e.setCanceled(true);
+            return;
+        }
         e.setCanceled(true);
         if (tab == TabBar.selected()) return;
-        Minecraft mc = Minecraft.getInstance();
-        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        ReturnToTab.run(mc, tab, TabBar.selected());
+        playClick();
+        ReturnToTab.run(Minecraft.getInstance(), tab, TabBar.selected());
+    }
+
+    /** The mouse wheel over a bar with arrows scrolls it by one tab (either wheel axis; up/left = towards the start). */
+    private static void onMouseScrolled(ScreenEvent.MouseScrolled.Pre e) {
+        if (!TabBar.layout(e.getScreen()) || !TabBar.scrollableAt(e.getMouseX(), e.getMouseY())) return;
+        double delta = e.getScrollDeltaY() != 0 ? e.getScrollDeltaY() : e.getScrollDeltaX();
+        if (delta == 0) return;
+        e.setCanceled(true);
+        TabBar.scroll(delta > 0 ? -1 : 1);
+    }
+
+    private static void playClick() {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
     /**

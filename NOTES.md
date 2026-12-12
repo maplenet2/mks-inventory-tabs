@@ -5,7 +5,7 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-3 done and user-tested (Inventory, Aptitudes, Antique Atlas, Confluence); phase 4 (scrolling, polish) next |
+| Status | phases 1-3 done and user-tested (Inventory, Aptitudes, Antique Atlas, Confluence); phase 4 (scrolling, tabOrder check) done and user-tested; phase 5 (more mods) next |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
@@ -109,6 +109,10 @@ Phases (one or more sessions each; build and test after each):
    mixin enabled" and `active: 4 tabs [...]; JL tabs absorbed: yes`. User-tested: works. Follow-ups (cursor, tab
    join, return to previous tab) user-tested: all work. Committed.**
 4. **Polish:** scrolling (arrows + wheel), `tabOrder` check, tooltips, README. (No creative handling: out of scope.)
+   **Built 2026-12-12: recipe-book arrows at the bar ends when tabs don't fit (5 visible on the inventory), wheel
+   scrolling, selected tab scrolled into view per screen, sprite columns by position, unknown `tabOrder` ids logged.
+   Dev test pack `run\resourcepacks\invtabs-test` (Advancements + 5 fillers = 10 tabs). User-tested: arrows, wheel,
+   scroll-into-view work; placement OK. Not tried: carried item on bar clicks, tabOrder typo line.**
 5. **More mods:** through the TARGETS.md checklist.
 
 Open questions:
@@ -125,6 +129,11 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 3 committed (9d98fdc). Phase 4: scrolling in `TabBar` (arrows = vanilla `recipe_book/page_*`
+  sprites, `MouseScrolled.Pre`, scroll kept per session and clamped, selected tab scrolled into view on each new screen),
+  clicks anywhere on a bar with arrows are consumed, sprite column by position (corner sprites only flush with the
+  panel corners), `tabOrder` unknown ids in the startup line, README order section. User-tested in the dev client: works (carried-item click and tabOrder typo not tried).
+  User keeps the default tab order.
 - 2026-12-12: phase 3 user test: works (4 tabs, JL's own tabs gone). Follow-ups from the user: (1)+(3) the cursor
   jumped to the middle on Inventory → Aptitudes and Confluence → Inventory: `CursorKeeper` + `MouseHandlerMixin`
   (HEAD cancel on `grabMouse()` while holding; checked against MouseHandler/Minecraft.setScreen 21.1.267). (2) the

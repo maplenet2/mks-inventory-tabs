@@ -104,6 +104,9 @@ public final class TabRegistry {
         }
 
         List<? extends String> order = TabsConfig.tabOrder();
+        // Ids in tabOrder that no tab file has (typos): named in the log line, otherwise ignored.
+        List<String> unknownInOrder = order.stream().map(String::valueOf)
+                .filter(id -> loaded.stream().noneMatch(t -> t.id().equals(id))).toList();
         kept.sort(Comparator.<TabDefinition>comparingInt(t -> t.isInventory() ? 0 : 1)
                 .thenComparingInt(t -> order.contains(t.id()) ? order.indexOf(t.id()) : Integer.MAX_VALUE)
                 .thenComparingInt(TabDefinition::order)
@@ -117,6 +120,7 @@ public final class TabRegistry {
         active = List.copyOf(kept);
         log("[Inventory Tabs] active: " + active.size() + " tabs " + active.stream().map(TabDefinition::id).toList()
                 + (skipped.isEmpty() ? "" : "; skipped: " + skipped)
+                + (unknownInOrder.isEmpty() ? "" : "; tabOrder has unknown ids " + unknownInOrder)
                 + (JustLevelingCompat.describe() == null ? "" : "; JL tabs absorbed: " + JustLevelingCompat.describe()));
     }
 

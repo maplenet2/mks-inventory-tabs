@@ -175,11 +175,22 @@ Hooks (no mixins for drawing or input):
   so the screen behind never sees the click.
 - **Scroll:** `ScreenEvent.MouseScrolled.Pre` while the mouse is over the bar → shift by one tab and cancel.
 
-### Overflow / scrolling
-- `slots = floor((panelWidth + 1) / 27)`, which is 6 on the 176 px inventory.
-- If `tabs > slots`, 10 px ◀ ▶ arrow buttons take the bar ends, and `slots = floor((panelWidth - 22 + 1) / 27)`.
-  Clicking an arrow or using the wheel moves `firstVisible` by 1.
-- The selected tab is always scrolled into view when a screen opens. `firstVisible` is kept per session, not saved.
+### Overflow / scrolling (phase 4, `TabBar`)
+- Our part of the bar starts after Just Leveling's own two tabs when those still draw (`reservedSlots`), and ends at the
+  panel's right edge. `fit = floor((barWidth + 1) / 27)`, which is 6 on the 176 px inventory.
+- If more tabs are shown than fit, the vanilla recipe-book page arrows (`recipe_book/page_backward|forward`, 12×17,
+  `_highlighted` on hover) take the two ends of the bar, vertically centred in the 28 px row, and
+  `visible = floor((barWidth - 26 + 1) / 27)` tabs (5 on the inventory) are centred between them.
+- Clicking an arrow or using the mouse wheel over the bar (either axis; up/left = towards the start) moves the row by
+  one tab, with the click sound. An arrow is hidden at its end of the row. With arrows, every left click on the bar
+  is cancelled, so a click where an arrow is hidden can't drop the carried item as an outside click.
+- `scroll` (index of the first visible tab) is kept for the session, not saved, and clamped on every layout. The first
+  layout of each new screen instance scrolls its selected tab into view.
+- Sprite columns by position: column 1 only for a tab flush with the panel's left corner, column 7 only for one flush
+  with the right corner, the middle sprite (column 2) everywhere else. (Before phase 4 the column was the slot number,
+  which would have put the corner sprite mid-row on wide frames such as the Atlas book.)
+- Dev test: `run\resourcepacks\invtabs-test` (gitignored, enabled in `run\options.txt`) adds an Advancements tab
+  (`keybind key.advancements`, frame 252×140) and five filler tabs (`inventory` action) for 10 tabs in total.
 
 ## Just Leveling absorption
 - Mixin `mixin/compat/JustLevelingDrawTabsMixin`, `@Pseudo @Mixin(targets = "com.seniors.justlevelingfork.client.gui.DrawTabs")`.
@@ -209,7 +220,7 @@ Hooks (no mixins for drawing or input):
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `true` | Master switch. |
-| `tabOrder` | `[]` | Optional explicit order of tab ids; unlisted tabs follow by `order`. |
+| `tabOrder` | `[]` | Optional explicit order of tab ids; unlisted tabs follow by `order`. The inventory tab is always first. Ids no tab file has (typos) are named in the startup line: `; tabOrder has unknown ids [...]`. |
 | `fullScreenMenusCloseTo` | `PREVIOUS_TAB` | Where the `inventory` close rule goes: `PREVIOUS_TAB` (the tab it was opened from; the inventory if that fails), `INVENTORY`, or `GAME`. Replaced the boolean `returnToInventory` (2026-12-12). |
 | `[tabs.<id>] showTab` | `true` | Per tab: show it (when its mod is installed). |
 | `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace something: `confluence` (the tree button) and `aptitudes` (Just Leveling's own Inventory/Aptitudes tabs). |
@@ -248,7 +259,7 @@ maplenet2/invtabs/
   mixin/compat/JustLevelingDrawTabsMixin.java
 resources/assets/invtabs/invtabs/tabs/*.json, lang/en_us.json, invtabs.mixins.json
 ```
-Scrolling (phase 4) will live in `TabBar`.
+Scrolling (phase 4) lives in `TabBar` (layout, arrows, hit tests) and `TabEvents` (arrow clicks, `MouseScrolled.Pre`).
 
 ## Startup log line
 `[Inventory Tabs] active: 4 tabs [inventory, aptitudes, antique_atlas, confluence]; JL tabs absorbed: yes`

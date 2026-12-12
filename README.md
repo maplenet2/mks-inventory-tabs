@@ -2,7 +2,7 @@
 
 Puts other mods' menus and buttons into tabs above the player inventory.
 
-> **Status:** in development. Built so far: the Inventory, Aptitudes, Antique Atlas and Confluence tabs. Scrolling is still to come. See `NOTES.md`.
+> **Status:** in development. Built so far: the Inventory, Aptitudes, Antique Atlas and Confluence tabs. Scrolling is built (phase 4). See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -22,8 +22,8 @@ Open your inventory (E) and a row of tabs appears along the top:
 - Esc works like the inventory's for menus that look like the inventory, and goes back to the tab you came from
   in full-screen menus. See "Closing menus" below.
 - Switching tabs keeps the mouse cursor where it is.
-- When there are too many tabs, arrows appear at the ends of the row, and the mouse wheel over the row scrolls it
-  (coming in the next update).
+- When there are too many tabs, arrows appear at the ends of the row, and the mouse wheel over the row scrolls it.
+  The tab of the menu you're in is always scrolled into view when the menu opens.
 - The tabs use the vanilla creative-tab textures, so GUI resource packs restyle them.
 - More mods can be added with a small JSON file, from this mod or a resource pack (see `DESIGN.md`).
 
@@ -47,6 +47,17 @@ Inventory Tabs → Config.
     # keep Confluence's tree button as well as the tab
     hideOriginalButton = false
 ```
+
+## Changing the order
+
+List tab ids in `tabOrder`. Tabs you don't list follow in their usual order, and the Inventory tab is always first.
+A misspelt id is reported in the log line (see "Checking that it works").
+
+```toml
+tabOrder = ["antique_atlas", "aptitudes"]
+```
+
+The ids are `inventory`, `aptitudes`, `antique_atlas` and `confluence`.
 
 ## Closing menus
 
