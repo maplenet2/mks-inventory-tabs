@@ -1,12 +1,15 @@
 package maplenet2.invtabs.tab;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import maplenet2.invtabs.InventoryTabs;
-import maplenet2.invtabs.client.ReturnToInventory;
+import maplenet2.invtabs.client.ReturnToTab;
 import maplenet2.invtabs.client.Screens;
 import maplenet2.invtabs.client.WidgetCapture;
 import maplenet2.invtabs.mixin.ImageButtonAccessor;
@@ -38,8 +41,62 @@ public sealed interface OpenAction {
             case "inventory" -> new Inventory();
             case "keybind" -> new Keybind(GsonHelper.getAsString(json, "key"));
             case "widget" -> Widget.parse(json);
-            default -> throw new JsonParseException("unknown open type '" + type + "' (known: inventory, keybind, widget)");
+            case "screen" -> new ScreenAction(GsonHelper.getAsString(json, "class"));
+            default -> throw new JsonParseException("unknown open type '" + type + "' (known: inventory, keybind, widget, screen)");
         };
+    }
+
+    /**
+     * Opens a mod's screen by constructing it: a public no-arg constructor of a {@code Screen} subclass, looked up by
+     * name once (no compile dependency) and cached as a MethodHandle. The current screen is closed first through
+     * onClose(), so container menus are closed properly.
+     */
+    final class ScreenAction implements OpenAction {
+        private final String className;
+        private MethodHandle constructor;
+        private String problem;
+        private boolean resolved;
+
+        ScreenAction(String className) {
+            this.className = className;
+        }
+
+        private void resolve() {
+            if (resolved) return;
+            resolved = true;
+            try {
+                Class<?> cls = Class.forName(className, false, OpenAction.class.getClassLoader());
+                if (!Screen.class.isAssignableFrom(cls)) {
+                    problem = className + " is not a Screen";
+                    return;
+                }
+                constructor = MethodHandles.publicLookup().findConstructor(cls, MethodType.methodType(void.class));
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                problem = "can't construct " + className + " (" + e + ")";
+            }
+        }
+
+        @Override
+        public String unavailableReason(Minecraft mc) {
+            resolve();
+            return problem;
+        }
+
+        @Override
+        public void run(Minecraft mc, TabDefinition tab) {
+            resolve();
+            if (constructor == null) return;
+            Screen screen;
+            try {
+                screen = (Screen) constructor.invoke();
+            } catch (Throwable t) {
+                InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}': creating {} failed", tab.id(), className, t);
+                return;
+            }
+            Screens.closeAll(mc);
+            ReturnToTab.expect(tab, false);
+            mc.setScreen(screen);
+        }
     }
 
     /**
@@ -103,7 +160,7 @@ public sealed interface OpenAction {
         public void run(Minecraft mc, TabDefinition tab) {
             AbstractButton button = WidgetCapture.find(mc.screen, tab);
             if (button == null && on.contains(INVENTORY_SCREEN) && !(mc.screen instanceof InventoryScreen)) {
-                ReturnToInventory.disarm();
+                ReturnToTab.disarm();
                 Screens.openInventory(mc); // initialises the inventory, which captures the button
                 button = WidgetCapture.find(mc.screen, tab);
             }
@@ -115,7 +172,7 @@ public sealed interface OpenAction {
                 }
                 return;
             }
-            ReturnToInventory.expect(tab, false);
+            ReturnToTab.expect(tab, false);
             button.onPress();
         }
     }
@@ -125,7 +182,7 @@ public sealed interface OpenAction {
         @Override
         public void run(Minecraft mc, TabDefinition tab) {
             if (mc.screen instanceof InventoryScreen) return;
-            ReturnToInventory.disarm();
+            ReturnToTab.disarm();
             Screens.openInventory(mc);
         }
     }
@@ -166,7 +223,7 @@ public sealed interface OpenAction {
             Screens.closeAll(mc);
             KeyMappingAccessor acc = (KeyMappingAccessor) key;
             acc.invtabs$setClickCount(acc.invtabs$getClickCount() + 1);
-            ReturnToInventory.expect(tab, true);
+            ReturnToTab.expect(tab, true);
         }
     }
 }

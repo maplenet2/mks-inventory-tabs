@@ -18,24 +18,31 @@ import net.minecraft.util.GsonHelper;
  * Container screens never use this: their real leftPos/topPos/imageWidth are read instead.
  */
 public sealed interface Frame {
-    Frame DEFAULT = new Fixed(176, 166);
+    Frame DEFAULT = new Fixed(176, 166, false);
 
     /** Writes left, top, width into {@code out}. Returns false if the bounds can't be read. */
     boolean bounds(Screen screen, int[] out);
 
+    /**
+     * True if the screen draws a vanilla-style panel at this frame (light grey, white-and-dark border), so the selected
+     * tab overlaps its top edge by 4 px and joins it, as on the inventory. False: every tab stops at the frame top.
+     */
+    boolean joinsTab();
+
     static Frame parse(JsonObject json) {
+        boolean joinsTab = GsonHelper.getAsBoolean(json, "joins_tab", false);
         if (json.has("methods")) {
             var array = GsonHelper.getAsJsonArray(json, "methods");
             if (array.size() != 4) throw new JsonParseException("frame.methods needs 4 names: x, y, width, height");
             String[] names = new String[4];
             for (int i = 0; i < 4; i++) names[i] = GsonHelper.convertToString(array.get(i), "frame.methods[" + i + "]");
-            return new Methods(List.of(names));
+            return new Methods(List.of(names), joinsTab);
         }
-        return new Fixed(GsonHelper.getAsInt(json, "width"), GsonHelper.getAsInt(json, "height"));
+        return new Fixed(GsonHelper.getAsInt(json, "width"), GsonHelper.getAsInt(json, "height"), joinsTab);
     }
 
     /** A centred panel of a fixed size. */
-    record Fixed(int width, int height) implements Frame {
+    record Fixed(int width, int height, boolean joinsTab) implements Frame {
         @Override
         public boolean bounds(Screen screen, int[] out) {
             out[0] = (screen.width - width) / 2;
@@ -51,10 +58,17 @@ public sealed interface Frame {
      */
     final class Methods implements Frame {
         private final List<String> names;
+        private final boolean joinsTab;
         private final Map<Class<?>, MethodHandle[]> handles = new HashMap<>();
 
-        Methods(List<String> names) {
+        Methods(List<String> names, boolean joinsTab) {
             this.names = names;
+            this.joinsTab = joinsTab;
+        }
+
+        @Override
+        public boolean joinsTab() {
+            return joinsTab;
         }
 
         @Override

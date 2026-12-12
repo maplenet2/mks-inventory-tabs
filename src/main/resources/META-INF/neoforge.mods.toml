@@ -31,3 +31,12 @@ side="BOTH"
 # Patching another mod? Add it as OPTIONAL with versionRange="*" and ordering="AFTER", and gate the
 # mixins on the exact version in code (see mods/_archive/AD-CompPatch, AdCompatMixinPlugin). A "required"
 # range turns that mod's next update into an error screen that blocks the whole pack.
+
+# Just Leveling Fork: optional. Its tabs are hidden by a mixin that only applies on the exact supported version
+# (maplenet2.invtabs.compat.JustLevelingGate), so any version may be installed.
+[[dependencies.${mod_id}]]
+modId="justlevelingfork"
+type="optional"
+versionRange="*"
+ordering="NONE"
+side="CLIENT"

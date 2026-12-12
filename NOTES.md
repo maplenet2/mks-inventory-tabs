@@ -5,7 +5,7 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-2 done (core, Antique Atlas, Confluence); phase 3 (Just Leveling Aptitudes) next |
+| Status | phases 1-3 done and user-tested (Inventory, Aptitudes, Antique Atlas, Confluence); phase 4 (scrolling, polish) next |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
@@ -28,26 +28,42 @@ against the target mod:
 - press, and hide, the button the mod adds to the inventory (`widget`)
 - construct the mod's no-arg Screen class (`screen`)
 Just Leveling's own tabs are hidden through a version-gated optional mixin, and its Aptitudes screen becomes one of
-our tabs. The row scrolls when it is full. Closing a menu that a tab opened returns to the inventory.
+our tabs. The row scrolls when it is full. Closing a full-screen menu that a tab opened returns to the tab it was
+opened from.
 
 ## Key files
 - `InventoryTabs.java` - entry point: config, reload listener, event registration
 - `tab/TabRegistry.java` - JSON loading (`Loader`), filtering, ordering, screen class -> tab cache, startup log line
 - `tab/TabDefinition.java`, `TabIcon.java`, `OpenAction.java`, `Frame.java` - the tab data model
 - `client/TabBar.java` - layout, drawing, hit testing; `client/TabEvents.java` - all game-bus listeners
-- `client/ReturnToInventory.java` - return-on-close and the "nothing opened" fallback; `client/Screens.java` - open/close helpers
+- `client/ReturnToTab.java` - runs tab actions, return-to-previous-tab on close, the "nothing opened" fallback;
+  `client/Screens.java` - open/close helpers
+- `client/CursorKeeper.java` + `mixin/MouseHandlerMixin.java` - keep the cursor still during tab switches
 - `mixin/KeyMappingAccessor.java` - `clickCount` accessor; `mixin/ImageButtonAccessor.java` - `sprites` accessor
+- `compat/JustLevelingGate.java` - exact JL 1.2.9 version gate; `compat/JustLevelingCompat.java` - hide JL tabs?
+- `mixin/InvTabsMixinPlugin.java` + `mixin/compat/JustLevelingDrawTabsMixin.java` - the gated JL mixin
 - `client/WidgetCapture.java` - finds (and hides) the buttons `widget` tabs press, at screen init
-- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, antique_atlas, confluence)
-- Dev test: `run\mods` holds copies from the instance (gitignored): antique-atlas + surveyor 2.1.1, Confluence 1.2.13 + curios 9.6.1 + geckolib 4.9.6
+- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, aptitudes, antique_atlas, confluence)
+- Dev test: `run\mods` holds copies from the instance (gitignored): antique-atlas + surveyor 2.1.1, Confluence 1.2.13 + curios 9.6.1 + geckolib 4.9.6,
+  justlevelingfork 1.2.9 + architectury 13.0.12 + YACL 3.8.2 + cloth-config 15.0.140
 
 ## How to verify
-- `latest.log` contains `[Inventory Tabs] active: N tabs [...]` (plus `; skipped: {...}` with reasons). Phase 3 adds the JL part.
+- `latest.log` contains `[Inventory Tabs] active: N tabs [...]` (plus `; skipped: {...}` with reasons, and
+  `; JL tabs absorbed: yes|no (reason)` when Just Leveling is installed), and `Just Leveling mixin enabled`.
 - In game: press E. The tab row shows Inventory, Aptitudes, Antique Atlas and Confluence. Confluence's tree button
-  is gone. Each tab opens its menu, and Esc goes back to the inventory.
+  is gone. Each tab opens its menu without moving the cursor. Esc on the Atlas goes back to the tab it was opened
+  from; Esc on Confluence and Aptitudes closes to the game.
 - Full checklist: DESIGN.md "Test checklist".
 
 ## Decisions
+- 2026-12-12 (user, after phase 3 test): switching tabs must **keep the cursor where it is**. Vanilla recentres it
+  whenever the game passes through "no screen" (grabMouse/releaseMouse); `MouseHandlerMixin` skips the grab only
+  while `CursorKeeper` holds (one tab switch, at most 10 ticks, then the grab is done if no screen opened).
+- 2026-12-12 (user): closing a full-screen menu returns to **the tab it was opened from** (Aptitudes → Atlas → Esc →
+  Aptitudes), with the inventory as the fallback when that tab can't reopen (action throws, or nothing opens in 3
+  ticks). Config `fullScreenMenusCloseTo` = PREVIOUS_TAB | INVENTORY | GAME replaced the boolean `returnToInventory`.
+- 2026-12-12 (user): Aptitudes' panel must join its tab like the inventory's. JL draws a vanilla-style 176x166
+  panel at the inventory's position, so the frame got `joins_tab: true` (selected tab drawn full 32 px over the edge).
 - 2026-12-12 (user): **absorb** Just Leveling's Inventory/Aptitudes tabs into our bar rather than coexist next to them.
 - 2026-12-12 (user): name "Inventory Tabs". The mod id is `invtabs`, because `inventorytabs` is taken by a public mod.
 - 2026-12-12 (user): closing a **full-screen** menu opened **from a tab** (Antique Atlas) returns to the inventory.
@@ -68,8 +84,11 @@ our tabs. The row scrolls when it is full. Closing a menu that a tab opened retu
   real bounds (`getGuiX/getGuiY/getWidth/getHeight`, by name), and the bar is drawn only if 28 px fit above the book.
   Full-screen leaves about 5% of the window plus 5 px, so the bar appears at GUI scale 2 on 1080p and not at scale 3+.
   Esc returns to the inventory either way. Revisit if the user wants an overlay bar on full-screen menus.
-- Phase 1, interim: while Just Leveling is loaded, its own two tabs still draw, so on `InventoryScreen` our row
-  starts at slot 2 (`TabBar.reservedSlots`). Phase 3 removes this when JL's tabs are absorbed.
+- Phase 3: Just Leveling's own tabs are hidden only when the gate is active, `[tabs.aptitudes] hideOriginalButton`
+  is on, and our Aptitudes tab is active (turning our tab off brings JL's back, so there is always a way in). When
+  JL's tabs still draw, our row starts 2 slots right on the inventory and JL's screen (`TabBar.reservedSlots`).
+- Phase 3: Aptitudes uses `close_to: mod`: JL's inventory-sized screen already closes to the game on Esc, after
+  resetting its own state.
 - Phase 1: the row is hidden when only the inventory tab is active (nothing to switch to).
 - 2026-12-12 (user): the Antique Atlas tab shows the atlas item (`textures/item/atlas.png`), not the mod logo.
 - Phase 2: widget buttons are captured and hidden only on screens that show our bar. The creative inventory has no
@@ -86,7 +105,9 @@ Phases (one or more sessions each; build and test after each):
    2026-12-12; user-tested in the dev client (Confluence 1.2.13 + Curios + GeckoLib in `run\mods`). The follow-up
    changes (Esc → game, per-tab config) are build- and load-checked only, at the user's OK.**
 3. **Just Leveling:** `screen` action, version-gated `DrawTabs` mixin + plugin, Aptitudes tab with its own
-   `[tabs.aptitudes]` section (show + hide JL's own tabs). Remove `TabBar.reservedSlots` when absorbed.
+   `[tabs.aptitudes]` section (show + hide JL's own tabs). **Built 2026-12-12; the dev client logs "Just Leveling
+   mixin enabled" and `active: 4 tabs [...]; JL tabs absorbed: yes`. User-tested: works. Follow-ups (cursor, tab
+   join, return to previous tab) user-tested: all work. Committed.**
 4. **Polish:** scrolling (arrows + wheel), `tabOrder` check, tooltips, README. (No creative handling: out of scope.)
 5. **More mods:** through the TARGETS.md checklist.
 
@@ -104,6 +125,16 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 3 user test: works (4 tabs, JL's own tabs gone). Follow-ups from the user: (1)+(3) the cursor
+  jumped to the middle on Inventory → Aptitudes and Confluence → Inventory: `CursorKeeper` + `MouseHandlerMixin`
+  (HEAD cancel on `grabMouse()` while holding; checked against MouseHandler/Minecraft.setScreen 21.1.267). (2) the
+  Aptitudes panel didn't join its tab: `frame.joins_tab`. (4) Esc on a full-screen menu goes back to the tab it was
+  opened from: `ReturnToInventory` became `ReturnToTab`, config `fullScreenMenusCloseTo` (enum, TranslatableEnum names).
+  Also fixed the hideOriginalButton comments (Aptitudes applies at once). User-tested in the dev client: all four work.
+- 2026-12-12: phase 3. `screen` action (public no-arg constructor via MethodHandle), Aptitudes tab, `[tabs.aptitudes]`
+  config, `JustLevelingGate` + `InvTabsMixinPlugin` + `JustLevelingDrawTabsMixin` (static HEAD cancels on
+  `DrawTabs.render` / `mouseClicked`, descriptors checked on the 1.2.9 jar), JL declared optional in mods.toml.
+  Dev client with JL + Atlas + Confluence: mixin enabled, 4 tabs active, JL tabs absorbed: yes. In-game test pending.
 - 2026-12-12: phase 2. `widget` action + `ImageButtonAccessor` + `WidgetCapture` (Init.Post at LOWEST, removes the
   original button), Confluence tab. The user tested in the dev client: the tab opens Confluence, the tree is hidden,
   Esc/Inventory go back, no item lost, the recipe-book toggle keeps the tree hidden. Then, per user feedback: the

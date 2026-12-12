@@ -10,7 +10,7 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 | `inventory` | minecraft | 1.21.1 | `inventory` | `net.minecraft.client.gui.screens.inventory.InventoryScreen` | done (phase 1) |
 | `antique_atlas` | antique_atlas | 2.1.1+1.21-neoforge | `keybind` `key.antique_atlas.open` | `folk.sisby.antique_atlas.gui.AtlasScreen` | done (phase 1) |
 | `confluence` | confluence | 1.2.13 | `widget` sprite `confluence:widget/extra_inventory_button` | `org.confluence.mod.client.gui.container.ExtraInventoryScreen` | done (phase 2) |
-| `aptitudes` | justlevelingfork | 1.2.9 | `screen` + DrawTabs mixin (gated 1.2.9) | `com.seniors.justlevelingfork.client.screen.JustLevelingScreen` | planned (phase 3) |
+| `aptitudes` | justlevelingfork | 1.2.9 | `screen` + DrawTabs mixin (gated 1.2.9) | `com.seniors.justlevelingfork.client.screen.JustLevelingScreen` | done (phase 3), user-tested |
 
 ---
 
@@ -63,6 +63,12 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
   `public static void mouseClicked(int)`.
 - **How it opens:** no keybind. `new JustLevelingScreen()` (public no-arg constructor) → `setScreen`.
 - **Leave alone:** the Wormhole ender-chest button in `MixInventoryScreen.renderBg` (a skill feature).
+- **Verified on the jar** (javap, 2026-12-12): `DrawTabs.render (Lnet/minecraft/client/gui/GuiGraphics;IIIII)V` and
+  `mouseClicked (I)V`, both public static; `JustLevelingScreen` extends `Screen` and has a public no-arg constructor;
+  `neoforge.mods.toml` version string is exactly `1.2.9`.
+- **Closing:** `JustLevelingScreen.onClose()` resets its page/search state, calls `DrawTabs.onClose()`, then
+  `super.onClose()` (to the game). It is a 176x166 inventory-sized panel, so the tab uses `close_to: mod`.
+- **Dev client needs:** architectury 13.0.12, YACL 3.8.2, cloth-config 15.0.140 (copied into `run\mods`).
 - **Icon:** item `justlevelingfork:leveling_book` (`RegistryItems.LEVELING_BOOK`).
 - **Dependencies (not ours):** architectury, YACL, cloth-config. They are needed only to run JL in the dev client.
 

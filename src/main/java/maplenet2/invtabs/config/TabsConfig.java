@@ -2,9 +2,12 @@ package maplenet2.invtabs.config;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,8 +21,21 @@ public final class TabsConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue ENABLED;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> TAB_ORDER;
-    public static final ModConfigSpec.BooleanValue RETURN_TO_INVENTORY;
+    public static final ModConfigSpec.EnumValue<CloseFullScreen> FULL_SCREEN_MENUS_CLOSE_TO;
     private static final Map<String, TabSettings> TABS = new LinkedHashMap<>();
+
+    /** Where closing a full-screen menu that a tab opened goes. */
+    public enum CloseFullScreen implements TranslatableEnum {
+        /** The tab the player clicked it from (the inventory if that tab can't reopen). */
+        PREVIOUS_TAB,
+        INVENTORY,
+        GAME;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable("invtabs.configuration.fullScreenMenusCloseTo." + name().toLowerCase(Locale.ROOT));
+        }
+    }
 
     /** One tab's section. {@code hideOriginalButton} exists only for tabs that replace a button. */
     private record TabSettings(ModConfigSpec.BooleanValue showTab, @Nullable ModConfigSpec.BooleanValue hideOriginalButton) {}
@@ -30,15 +46,19 @@ public final class TabsConfig {
                 .define("enabled", true);
         TAB_ORDER = b.comment("Optional order of tab ids. Tabs not listed follow, sorted by their built-in order.")
                 .defineListAllowEmpty("tabOrder", List.of(), () -> "", TabsConfig::isString);
-        RETURN_TO_INVENTORY = b.comment("Closing a full-screen menu that a tab opened (like the Antique Atlas map) goes back",
-                        "to the inventory. Menus that look like the inventory (like Confluence's) close to the game, as the",
-                        "inventory does. A menu opened with the mod's own key still closes to the game.")
-                .define("returnToInventory", true);
+        FULL_SCREEN_MENUS_CLOSE_TO = b.comment("Where closing a full-screen menu that a tab opened (like the Antique Atlas map) goes:",
+                        "PREVIOUS_TAB = back to the tab you clicked it from (the inventory if that tab can't reopen),",
+                        "INVENTORY = always the inventory, GAME = the game. Menus that look like the inventory (like",
+                        "Confluence's) always close to the game, as the inventory does. A menu opened with the mod's own key",
+                        "closes to the game.")
+                .defineEnum("fullScreenMenusCloseTo", CloseFullScreen.PREVIOUS_TAB);
 
         b.comment("One section per tab. A tab only appears when its mod is installed. The inventory tab is always shown.")
                 .translation("invtabs.configuration.tabs").push("tabs");
+        tab(b, "aptitudes", "Aptitudes", "Hide Just Leveling's own Inventory and Aptitudes tabs above the inventory. Applies at once.");
         tab(b, "antique_atlas", "Antique Atlas", null);
-        tab(b, "confluence", "Confluence", "Confluence's tree button next to the inventory");
+        tab(b, "confluence", "Confluence",
+                "Hide Confluence's tree button next to the inventory. Takes effect the next time the inventory opens.");
         b.pop();
 
         SPEC = b.build();
@@ -47,15 +67,16 @@ public final class TabsConfig {
     /**
      * Adds a tab's section.
      *
-     * @param replacedButton what the tab replaces, for the hideOriginalButton comment; null if it replaces nothing
+     * @param hideComment the hideOriginalButton comment (what it hides, and when that applies); null if the tab replaces
+     *                    nothing
      */
-    private static void tab(ModConfigSpec.Builder b, String id, String name, @Nullable String replacedButton) {
+    private static void tab(ModConfigSpec.Builder b, String id, String name, @Nullable String hideComment) {
         b.comment(name + " tab").translation("invtabs.configuration.tab." + id).push(id);
         var show = b.comment("Show the " + name + " tab.")
                 .translation("invtabs.configuration.showTab")
                 .define("showTab", true);
-        var hide = replacedButton == null ? null : b
-                .comment("Hide " + replacedButton + ". Takes effect the next time the inventory opens.")
+        var hide = hideComment == null ? null : b
+                .comment(hideComment)
                 .translation("invtabs.configuration.hideOriginalButton")
                 .define("hideOriginalButton", true);
         b.pop();
@@ -75,8 +96,8 @@ public final class TabsConfig {
         return SPEC.isLoaded() ? TAB_ORDER.get() : List.of();
     }
 
-    public static boolean returnToInventory() {
-        return SPEC.isLoaded() ? RETURN_TO_INVENTORY.get() : true;
+    public static CloseFullScreen fullScreenMenusCloseTo() {
+        return SPEC.isLoaded() ? FULL_SCREEN_MENUS_CLOSE_TO.get() : CloseFullScreen.PREVIOUS_TAB;
     }
 
     /** False only if the tab has a section and it is switched off. */

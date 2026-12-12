@@ -11,6 +11,7 @@ import java.util.Map;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import maplenet2.invtabs.InventoryTabs;
+import maplenet2.invtabs.compat.JustLevelingCompat;
 import maplenet2.invtabs.config.TabsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,6 +50,14 @@ public final class TabRegistry {
     public static List<TabDefinition> tabs() {
         if (dirty) rebuild();
         return active;
+    }
+
+    /** True if a tab with this id is active (installed, not turned off). No allocation; safe to call per frame. */
+    public static boolean isActive(String id) {
+        for (TabDefinition tab : tabs()) {
+            if (tab.id().equals(id)) return true;
+        }
+        return false;
     }
 
     /** The tab whose screen this is (matched on the class and its superclasses), or null. */
@@ -107,7 +116,8 @@ public final class TabRegistry {
         }
         active = List.copyOf(kept);
         log("[Inventory Tabs] active: " + active.size() + " tabs " + active.stream().map(TabDefinition::id).toList()
-                + (skipped.isEmpty() ? "" : "; skipped: " + skipped));
+                + (skipped.isEmpty() ? "" : "; skipped: " + skipped)
+                + (JustLevelingCompat.describe() == null ? "" : "; JL tabs absorbed: " + JustLevelingCompat.describe()));
     }
 
     /** Logs the summary line once per distinct result, so config reloads don't spam the log. */

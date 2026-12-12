@@ -1,6 +1,5 @@
 package maplenet2.invtabs.client;
 
-import maplenet2.invtabs.InventoryTabs;
 import maplenet2.invtabs.tab.CloseTo;
 import maplenet2.invtabs.tab.TabDefinition;
 import maplenet2.invtabs.tab.TabRegistry;
@@ -31,7 +30,7 @@ public final class TabEvents {
 
     /** Container screens: after the panel, before slots, items and tooltips. */
     private static void onContainerBackground(ContainerScreenEvent.Render.Background e) {
-        if (TabBar.layout(e.getContainerScreen())) TabBar.render(e.getGuiGraphics(), true);
+        if (TabBar.layout(e.getContainerScreen())) TabBar.render(e.getGuiGraphics());
     }
 
     /** Other screens draw the whole row here (on top). Every screen draws the tab tooltip here. */
@@ -42,7 +41,7 @@ public final class TabEvents {
         if (!(screen instanceof AbstractContainerScreen<?>)) {
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 300.0F);
-            TabBar.render(g, false);
+            TabBar.render(g);
             g.pose().popPose();
         }
         TabBar.renderTooltip(g, Minecraft.getInstance().font, e.getMouseX(), e.getMouseY());
@@ -57,11 +56,7 @@ public final class TabEvents {
         if (tab == TabBar.selected()) return;
         Minecraft mc = Minecraft.getInstance();
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        try {
-            tab.action().run(mc, tab);
-        } catch (RuntimeException ex) {
-            InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}' failed to open", tab.id(), ex);
-        }
+        ReturnToTab.run(mc, tab, TabBar.selected());
     }
 
     /**
@@ -77,7 +72,8 @@ public final class TabEvents {
         TabDefinition tab = TabRegistry.tabFor(screen);
         if (tab == null || tab.isInventory() || tab.closeTo().resolve(screen) != CloseTo.GAME) return;
         e.setCanceled(true);
-        ReturnToInventory.disarm();
+        ReturnToTab.disarm();
+        CursorKeeper.cancel(); // going to the game: the mouse must be grabbed
         Minecraft mc = Minecraft.getInstance();
         if (screen instanceof AbstractContainerScreen<?> && mc.player != null) {
             mc.player.closeContainer();
@@ -87,15 +83,18 @@ public final class TabEvents {
     }
 
     private static void onOpening(ScreenEvent.Opening e) {
-        if (!e.isCanceled()) ReturnToInventory.onOpening(e.getNewScreen());
+        if (!e.isCanceled()) ReturnToTab.onOpening(e.getNewScreen());
     }
 
     private static void onClosing(ScreenEvent.Closing e) {
-        ReturnToInventory.onClosing(e.getScreen());
+        ReturnToTab.onClosing(e.getScreen());
     }
 
+    /** ReturnToTab first: a return it opens this tick ends the cursor hold in the same tick. */
     private static void onClientTick(ClientTickEvent.Post e) {
-        ReturnToInventory.onClientTick(Minecraft.getInstance());
+        Minecraft mc = Minecraft.getInstance();
+        ReturnToTab.onClientTick(mc);
+        CursorKeeper.onClientTick(mc);
     }
 
     private TabEvents() {}

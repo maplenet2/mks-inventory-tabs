@@ -2,11 +2,14 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "maplenet2.invtabs.mixin",
+  "plugin": "maplenet2.invtabs.mixin.InvTabsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
     "ImageButtonAccessor",
-    "KeyMappingAccessor"
+    "KeyMappingAccessor",
+    "MouseHandlerMixin",
+    "compat.JustLevelingDrawTabsMixin"
   ],
   "server": [],
   "injectors": {

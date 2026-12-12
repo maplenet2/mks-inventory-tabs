@@ -2,7 +2,7 @@
 
 Puts other mods' menus and buttons into tabs above the player inventory.
 
-> **Status:** in development. Built so far: the Inventory and Antique Atlas tabs. Aptitudes, Confluence and scrolling are still to come. See `NOTES.md`.
+> **Status:** in development. Built so far: the Inventory, Aptitudes, Antique Atlas and Confluence tabs. Scrolling is still to come. See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -19,19 +19,25 @@ Open your inventory (E) and a row of tabs appears along the top:
 | Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
 | Confluence | Confluence: Otherworld is installed | the extra inventory (replaces the small tree button) |
 
-- Closing a menu you opened from a tab (Esc) takes you back to the inventory. Opening it with the mod's own key still
-  closes to the game as before.
-- When there are too many tabs, arrows appear at the ends of the row, and the mouse wheel over the row scrolls it.
+- Esc works like the inventory's for menus that look like the inventory, and goes back to the tab you came from
+  in full-screen menus. See "Closing menus" below.
+- Switching tabs keeps the mouse cursor where it is.
+- When there are too many tabs, arrows appear at the ends of the row, and the mouse wheel over the row scrolls it
+  (coming in the next update).
 - The tabs use the vanilla creative-tab textures, so GUI resource packs restyle them.
 - More mods can be added with a small JSON file, from this mod or a resource pack (see `DESIGN.md`).
 
 ## Turning tabs off
 
-Edit `config/invtabs-client.toml`:
-
-Each mod has its own section. You can also change these in game: Mods → Inventory Tabs → Config.
+Edit `config/invtabs-client.toml`. Each mod has its own section. You can also change these in game: Mods →
+Inventory Tabs → Config.
 
 ```toml
+[tabs.aptitudes]
+    showTab = true
+    # keep Just Leveling's own Inventory/Aptitudes tabs (our row moves over to make room)
+    hideOriginalButton = false
+
 [tabs.antique_atlas]
     # hide the Antique Atlas tab
     showTab = false
@@ -45,14 +51,20 @@ Each mod has its own section. You can also change these in game: Mods → Invent
 ## Closing menus
 
 - Menus that look like the inventory (Confluence's) close to the game with Esc, just like the inventory does.
-- Full-screen menus opened from a tab (the Antique Atlas map) go back to the inventory with Esc. Set
-  `returnToInventory = false` to close them to the game instead.
+- Full-screen menus opened from a tab (the Antique Atlas map) go back with Esc to the tab you opened them from:
+  open the map from Aptitudes, and Esc takes you back to Aptitudes. If that tab can't reopen, you land in the
+  inventory. Change it with `fullScreenMenusCloseTo`:
+
+```toml
+# PREVIOUS_TAB (default), INVENTORY (always the inventory) or GAME (close to the game)
+fullScreenMenusCloseTo = "PREVIOUS_TAB"
+```
 
 ## Checking that it works
 
 - Search `latest.log` for `[Inventory Tabs] active:`. The line lists the tabs that are active, and why any were skipped.
-- In game, press E and click each tab. Esc on the map takes you back to the inventory; Esc on Confluence's menu
-  closes it.
+- In game, press E and click each tab. Esc on the map takes you back to the tab you opened it from; Esc on
+  Confluence's menu closes it. The cursor stays put when you switch tabs.
 
 ## Building
 

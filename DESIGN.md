@@ -28,7 +28,7 @@ Resource packs (and KubeJS client assets) can add tabs, or replace a built-in on
 | `open` | object | How to open the menu; see "Open actions". |
 | `screens` | list of class names | While one of these screens is open, this tab is the selected one and the bar is drawn on it. Matched with `isInstance` on the class and its superclasses, looked up by name (never loaded eagerly). |
 | `close_to` | `auto` \| `game` \| `inventory` \| `mod` | Where closing the tab's screen leads; see "Closing". Default `auto`: `game` for inventory-like (container) screens, `inventory` for full-screen menus. |
-| `frame` | `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Container screens use their real `leftPos/topPos/imageWidth`. |
+| `frame` | `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Optional `"joins_tab": true` (either form): the screen draws a vanilla-style panel there, so the selected tab overlaps its top edge by 4 px and joins it, as on the inventory (Aptitudes). Default false: every tab stops at the panel edge (right for the Atlas book). Container screens use their real `leftPos/topPos/imageWidth`. |
 
 Built-in files (phase order):
 
@@ -42,7 +42,7 @@ Built-in files (phase order):
   "icon": { "item": "justlevelingfork:leveling_book" }, "order": 10,
   "open": { "type": "screen", "class": "com.seniors.justlevelingfork.client.screen.JustLevelingScreen" },
   "screens": ["com.seniors.justlevelingfork.client.screen.JustLevelingScreen"],
-  "frame": { "width": 176, "height": 166 } }
+  "close_to": "mod", "frame": { "width": 176, "height": 166, "joins_tab": true } }
 
 // antique_atlas.json
 { "id": "antique_atlas", "requires_mod": "antique_atlas", "title": "invtabs.tab.antique_atlas",
@@ -99,9 +99,12 @@ JSON: `{ "type": "widget", "sprite": "ns:path" | "message": "<translation key>",
    (`WidgetCapture.visibleOn`).
 
 ### `screen` - construct the mod's screen
-`Class.forName(name, false, modClassLoader)` → `MethodHandles.publicLookup().findConstructor(cls, methodType(void.class))`,
-cached once per tab. Then `mc.setScreen(handle.invoke())`. Close the current container screen first with `onClose()`
-only if it is a container screen, so menus stay in sync. If anything fails, log once and disable the tab for the session.
+JSON: `{ "type": "screen", "class": "<fully qualified Screen subclass>" }`.
+`Class.forName(name, false, OpenAction.class.getClassLoader())` (the game-layer loader sees every mod) →
+`MethodHandles.publicLookup().findConstructor(cls, methodType(void.class))`, resolved once, at the first rebuild.
+If the class is missing, isn't a `Screen`, or has no public no-arg constructor, the tab is skipped with the reason in
+the startup line. On click: create the screen, then `Screens.closeAll` (Esc path, so container menus close properly),
+then `setScreen`. If the constructor throws, log it and stay on the current screen.
 
 ### `inventory` - the built-in Inventory tab
 `Screens.openInventory`: if the current screen is another container screen, call `onClose()`, the Esc path. Its own
@@ -111,22 +114,40 @@ inventory key: `player.sendOpenInventory()` when `gameMode.isServerControlledInv
 
 ## Closing (`close_to`, `CloseTo.java`)
 User rule (2026-12-12): a menu that looks like the inventory closes to the game, like Esc in the inventory. A
-full-screen menu goes back to the inventory. `auto` turns that into: container screen → `game`, other screen → `inventory`.
+full-screen menu goes back to the tab it was opened from (second rule, 2026-12-12; the inventory if that fails). `auto` turns that into: container screen → `game`, other screen → `inventory`.
 
 | Rule | Behaviour |
 | --- | --- |
 | `game` | `ScreenEvent.KeyPressed.Pre` with Esc (and `shouldCloseOnEsc()`) on the tab's screen is cancelled. A container screen then closes with `player.closeContainer()` (the vanilla container close, skipping the mod's `onClose()` override); any other screen with `setScreen(null)`. This applies however the screen was opened. Never applied to the inventory tab itself. The inventory key (E) keeps the mod's behaviour (Confluence: back to the inventory). |
-| `inventory` | Return to inventory, below. Only when a tab opened the screen, and only if the global `returnToInventory` is on. |
+| `inventory` | Return to the previous tab, below. Only when a tab opened the screen. The global `fullScreenMenusCloseTo` picks the previous tab (default), always the inventory, or the game. (The value is still called `inventory`: the inventory is where it always ends up if the previous tab fails.) |
 | `mod` | Nothing; the mod's own close behaviour. |
 
-### Return to inventory
-- `ReturnToInventory.expect(tab, ...)` is called when a tab runs its action.
+### Return to the previous tab (`ReturnToTab.java`)
+- A tab click runs through `ReturnToTab.run(mc, tab, from)`, where `from` is the tab of the screen the player is on.
+  The action calls `ReturnToTab.expect(tab, fallback)`, which records `from` as the return tab.
 - `ScreenEvent.Opening`: when the new screen matches that tab's `screens` and the rule resolves to `inventory` for
   that screen, remember the screen instance. Otherwise, and when any other screen opens, disarm.
-- `ScreenEvent.Closing` on the remembered instance sets `pending = true`.
-- `ClientTickEvent.Post`: if `pending`, `mc.screen == null` and the player is alive, `setScreen(new InventoryScreen(player))`.
-  Either way, clear the state.
+- `ScreenEvent.Closing` on the remembered instance sets `pending` (only a close to "no screen" gets here: a close to
+  another screen fires Opening first, which disarms).
+- `ClientTickEvent.Post`, if `pending`, `mc.screen == null` and the player is alive: run the return tab's action
+  again (with no `from`, so closing that one goes to the inventory). If the return tab is the inventory or missing,
+  the setting is not `PREVIOUS_TAB`, or the action throws, open the inventory. If the action opens nothing at once,
+  a 3-tick fallback opens the inventory unless a screen opens first.
+- Example: Aptitudes → Atlas tab → Esc → Aptitudes. Confluence → Atlas → Esc → Confluence (the widget action opens
+  the inventory and presses the hidden tree button; the inventory shows for the server round trip).
 - Opening a menu with the mod's own key never arms this, so pressing M in the world still closes to the game.
+
+### Keeping the cursor still (`CursorKeeper.java`, `MouseHandlerMixin`)
+Vanilla moves the cursor to the middle of the window whenever the game passes through "no screen":
+`setScreen(null)` calls `MouseHandler.grabMouse()` (centres and hides it) and the next `setScreen(screen)` calls
+`releaseMouse()` (centred again). A direct screen-to-screen switch keeps it. Many actions close the current screen
+first (Atlas only opens with no screen open; container menus must close properly), so:
+- `ReturnToTab.run` and a pending return call `CursorKeeper.hold()`.
+- `MouseHandlerMixin` (vanilla, client) cancels `grabMouse()` at HEAD while holding. The mouse is never grabbed,
+  so the later `releaseMouse()` does nothing and the cursor stays where it was.
+- The hold ends at the end of the first client tick with a screen open. If none opens within 10 ticks, the skipped
+  `grabMouse()` runs then, so the game never stays without a screen and with a free cursor. Esc-to-game
+  (`close_to: game`) cancels any hold first.
 
 ## Rendering and layout
 Coordinates follow vanilla `CreativeModeInventoryScreen.renderTabButton` / `getTabX`: 26×32 tabs, 27 px apart,
@@ -137,19 +158,19 @@ Coordinates follow vanilla `CreativeModeInventoryScreen.renderTabButton` / `getT
 | Anchor (container screens) | `screen.getGuiLeft()`, `getGuiTop()`, `getXSize()`. Read every frame, so the recipe-book shift (`leftPos` +77) is followed automatically. |
 | Anchor (other screens) | the tab's `frame`: a fixed size centred, or the screen's own bounds methods |
 | Unselected tab | sprite `minecraft:container/creative_inventory/tab_top_unselected_{1..7}` (by column), drawn with the sub-region blit `blitSprite(sprite, 26, 32, 0, 0, x, y, 26, 28)` so it stops at the panel edge |
-| Selected tab | `tab_top_selected_{1..7}`, full 26×32, so it overlaps the panel by 4 px and merges with it |
+| Selected tab | `tab_top_selected_{1..7}`, full 26×32, so it overlaps the panel by 4 px and merges with it (container screens, and frames with `joins_tab`); otherwise cut at 28 px like the others |
 | Icon | 16×16 at `(x + 5, y + 9)` (selected) / `(x + 5, y + 10)` (unselected) |
 | Hover | the tooltip shows `title` (`guiGraphics.renderTooltip(font, text, mx, my)`) |
 | Skip the bar | when `top < 28` (no room above the panel, e.g. Atlas full-screen); the creative inventory never matches a tab, so it gets no bar (survival-only by design) |
 
 Using vanilla sprites means the pack's GUI resource pack (the dark theme in the screenshots) restyles the tabs for free.
 
-Hooks (no mixins):
+Hooks (no mixins for drawing or input):
 - **Container screens:** draw everything in `ContainerScreenEvent.Render.Background`. It fires after `renderBg`
   (the panel) and before widgets, slots, items and tooltips (`AbstractContainerScreen.render`). Note:
   `ScreenEvent.BackgroundRendered` does **not** fire for container screens, because
   `AbstractContainerScreen.renderBackground` overrides `Screen.renderBackground` without calling super.
-- **Other screens:** draw in `ScreenEvent.Render.Post`. Our tooltip is drawn in `Render.Post` on all screens.
+- **Other screens:** draw the whole row in `ScreenEvent.Render.Post` at z+300 (on top of the screen). Our tooltip is drawn in `Render.Post` on all screens.
 - **Clicks:** `ScreenEvent.MouseButtonPressed.Pre` on button 0 inside a tab rect → run the action and cancel the event,
   so the screen behind never sees the click.
 - **Scroll:** `ScreenEvent.MouseScrolled.Pre` while the mouse is over the bar → shift by one tab and cancel.
@@ -161,31 +182,37 @@ Hooks (no mixins):
 - The selected tab is always scrolled into view when a screen opens. `firstVisible` is kept per session, not saved.
 
 ## Just Leveling absorption
-- Mixin `compat.JustLevelingDrawTabsMixin`, `@Mixin(targets = "com.seniors.justlevelingfork.client.gui.DrawTabs")`:
-  - `@Inject(method = "render", at = @At("HEAD"), cancellable = true)` on
-    `render(GuiGraphics, int, int, int, int, int)V`, calling `ci.cancel()` while absorption is on (re-read from
-    config, so it can be toggled live).
-  - `@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)` on `mouseClicked(I)V` → cancel.
-  - Cancelling `render` also stops JL from allocating two screens per frame.
+- Mixin `mixin/compat/JustLevelingDrawTabsMixin`, `@Pseudo @Mixin(targets = "com.seniors.justlevelingfork.client.gui.DrawTabs")`.
+  Descriptors were checked with javap on the installed 1.2.9 jar:
+  - `@Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIIII)V", at = @At("HEAD"), cancellable = true)`
+  - `@Inject(method = "mouseClicked(I)V", at = @At("HEAD"), cancellable = true)`
+  - Both handlers are static (the targets are static), and cancel while `JustLevelingCompat.hideOwnTabs()`. That is
+    read every call, so a config change applies live. Cancelling `render` also stops JL from allocating two screens
+    per frame.
 - JL calls `DrawTabs.render` from both `MixInventoryScreen.renderBg` and `JustLevelingScreen.render`, so this
   one mixin covers both screens. JL's Wormhole ender-chest button in the same `renderBg` mixin is not touched.
-- `InvTabsMixinPlugin implements IMixinConfigPlugin`, in the style of `mods\_archive\AD-CompPatch` (`AdVersionGate.java` + `mixin\AdCompatMixinPlugin.java`).
-  `shouldApplyMixin` returns true for the JL mixin only when `LoadingModList.get().getModFileById("justlevelingfork")`
-  reports exactly version `1.2.9`. Otherwise it logs `JL <v> not supported; its own tabs stay visible` and skips it.
-- `neoforge.mods.toml`: `justlevelingfork` is `type="optional"`, `versionRange="*"`, `ordering="AFTER"`, `side="CLIENT"`.
-- The rest of the mod checks the same gate. If JL's tabs were not absorbed, our bar is offset by 2×27 px on
-  `InventoryScreen` to sit beside JL's tabs instead of on top of them (`TabBar.reservedSlots`). Until phase 3 this
-  offset applies whenever JL is loaded.
+- `compat/JustLevelingGate` (no Minecraft classes, cached): `LoadingModList.get().getModFileById("justlevelingfork")`,
+  where the mod's version must be exactly `1.2.9`. Pattern from `mods\_archive\AD-CompPatch` (`AdVersionGate`).
+- `mixin/InvTabsMixinPlugin` (the `"plugin"` in `invtabs.mixins.json`): vanilla accessors always apply;
+  `compat.JustLeveling*` applies only when the gate is active. It logs `Just Leveling mixin enabled: ...` or
+  `... NOT applied: ...` (silent when JL isn't installed), and `Applied JustLevelingDrawTabsMixin to ...` when JL's
+  class loads (the first time the inventory draws).
+- `compat/JustLevelingCompat.hideOwnTabs()` = gate active && `[tabs.aptitudes] hideOriginalButton` && the aptitudes
+  tab is active. If the player turns our Aptitudes tab off, JL's own tabs come back, so there is always a way in.
+- `neoforge.mods.toml`: `justlevelingfork` is `type="optional"`, `versionRange="*"`, `ordering="NONE"`, `side="CLIENT"`.
+- If JL's tabs still draw (`ownTabsVisible()`: unsupported version, or turned off in config), our row starts 2 slots
+  right on `InventoryScreen` and on JL's own screen (`TabBar.reservedSlots`), beside JL's tabs instead of over them.
+- Aptitudes uses `close_to: mod`. JL's screen is an inventory-sized panel, and its own Esc already closes to the game
+  after resetting its state in `onClose()`, so we leave it alone (it matches the user's rule for inventory-like menus).
 
 ## Config (`config/invtabs-client.toml`, `ModConfigSpec`, type CLIENT)
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `true` | Master switch. |
 | `tabOrder` | `[]` | Optional explicit order of tab ids; unlisted tabs follow by `order`. |
-| `returnToInventory` | `true` | Global switch for the `inventory` close rule. |
+| `fullScreenMenusCloseTo` | `PREVIOUS_TAB` | Where the `inventory` close rule goes: `PREVIOUS_TAB` (the tab it was opened from; the inventory if that fails), `INVENTORY`, or `GAME`. Replaced the boolean `returnToInventory` (2026-12-12). |
 | `[tabs.<id>] showTab` | `true` | Per tab: show it (when its mod is installed). |
-| `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace a button (`confluence`): hide the mod's own button. |
-| `[tabs.aptitudes] ...` | | Phase 3: a per-tab switch for hiding Just Leveling's own tabs. |
+| `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace something: `confluence` (the tree button) and `aptitudes` (Just Leveling's own Inventory/Aptitudes tabs). |
 
 Per-mod settings (user decision 2026-12-12) instead of global lists. NeoForge builds the config layout when the mod
 is constructed, before tab JSON loads, so each **built-in** tab needs one `tab(b, id, name, replacedButton)` line in
@@ -194,25 +221,34 @@ Creative mode is out of scope (user, 2026-12-12): the mod is for survival, so th
 
 `ModConfigEvent.Loading/Reloading` rebuilds the tab list. `hideOriginalButton` applies at the next inventory init.
 
-## Code layout (planned)
+## Code layout
 ```
 maplenet2/invtabs/
-  InventoryTabs.java            @Mod(dist = CLIENT): config, listeners, startup log line
-  config/TabsConfig.java        ModConfigSpec
-  tab/TabDefinition.java        record + Codec (JSON)
-  tab/TabIcon.java              item | sprite | texture | player_head, with a cached render
-  tab/OpenAction.java           sealed: Keybind, Widget, Screen, Inventory
-  tab/TabRegistry.java          reload listener, ModList/config filtering, sorting, ClassValue screen → tab
-  client/TabBar.java            layout, drawing, hit testing, scroll state
-  client/TabEvents.java         NeoForge event subscribers (game bus)
-  client/WidgetCapture.java     per-screen captured buttons
-  client/ReturnToInventory.java
+  InventoryTabs.java            @Mod(dist = CLIENT): config + config screen, reload listener, game-bus listeners
+  config/TabsConfig.java        ModConfigSpec; one tab(...) line per built-in tab ([tabs.<id>])
+  tab/TabDefinition.java        record, parsed from JSON with GsonHelper
+  tab/TabIcon.java              item | sprite | texture | player_head, cached
+  tab/OpenAction.java           sealed: Inventory, Keybind, Widget, ScreenAction
+  tab/CloseTo.java              close_to rule: auto | game | inventory | mod
+  tab/Frame.java                panel bounds for non-container screens: fixed or by method names
+  tab/TabRegistry.java          reload listener (Loader), ModList/config filtering, sorting, screen class → tab cache,
+                                startup log line
+  client/TabBar.java            layout, drawing, hit testing (no per-frame allocation)
+  client/TabEvents.java         game-bus listeners: Init.Post, render, mouse, Esc, Opening/Closing, tick
+  client/WidgetCapture.java     finds/hides the buttons widget tabs press
+  client/ReturnToTab.java       runs tab actions; return-to-previous-tab on close + "nothing opened" fallback
+  client/CursorKeeper.java      keeps the cursor still while a tab switch passes through "no screen"
+  client/Screens.java           close/open helpers that follow the vanilla key paths
+  compat/JustLevelingGate.java  exact-version gate (no Minecraft classes; used by the mixin plugin)
+  compat/JustLevelingCompat.java runtime: hide JL's tabs? describe for the log line
   mixin/KeyMappingAccessor.java     @Accessor("clickCount") get+set   (vanilla, client)
   mixin/ImageButtonAccessor.java    @Accessor("sprites")              (vanilla, client)
+  mixin/MouseHandlerMixin.java      HEAD cancel on grabMouse() while CursorKeeper holds (vanilla, client)
+  mixin/InvTabsMixinPlugin.java     applies compat.JustLeveling* only on the supported JL version
   mixin/compat/JustLevelingDrawTabsMixin.java
-  mixin/InvTabsMixinPlugin.java
-resources/assets/invtabs/invtabs/tabs/*.json, lang/en_us.json
+resources/assets/invtabs/invtabs/tabs/*.json, lang/en_us.json, invtabs.mixins.json
 ```
+Scrolling (phase 4) will live in `TabBar`.
 
 ## Startup log line
 `[Inventory Tabs] active: 4 tabs [inventory, aptitudes, antique_atlas, confluence]; JL tabs absorbed: yes`
@@ -222,13 +258,14 @@ It is logged after the first resource load. It lists the tabs that survived the 
 ## Test checklist
 1. The log line is present. `tools\triage.ps1` shows no mixin apply errors for `invtabs`.
 2. E: the bar shows Inventory selected, then Aptitudes, Antique Atlas and Confluence. JL's own tabs and Confluence's tree are gone.
-3. Click Atlas: the map opens. Esc → back to the inventory. M while the map is open → back to the inventory. M in the world → closes to the game.
+3. Click Atlas: the map opens. Esc → back to the inventory. From Aptitudes or Confluence: Esc → back to that tab. M while the map is open → back to the inventory. M in the world → closes to the game.
 4. Click Confluence: its extra inventory opens with the bar shown and Confluence selected. Esc / the Inventory tab → back. The cursor item is not lost.
-5. Click Aptitudes: the JL screen opens with our bar. The Inventory tab goes back.
+5. Click Aptitudes: the JL screen opens with our bar, the selected tab joined to the panel. The Inventory tab goes back.
+5b. Every tab switch keeps the mouse cursor where it was (no jump to the middle of the window).
 6. Toggle the recipe book: the bar follows the panel.
 7. Add test tabs until there are more than 6 (copy JSON with fake ids, no `requires_mod`): the arrows and mouse wheel scroll, and the selected tab stays visible.
 8. `[tabs.antique_atlas] showTab = false`: the Atlas tab disappears without a restart (config reload).
-8b. Esc on Confluence's screen closes to the game; Esc on the Atlas map (opened from a tab) returns to the inventory.
+8b. Esc on Confluence's screen closes to the game; Esc on the Atlas map (opened from a tab) returns to the tab it was opened from.
 9. Creative mode (out of scope): no bar, and Confluence's tree stays visible there.
 10. GUI scale 1-4 and a small window: no overlap with JEI's side panels.
 11. Dedicated server: the jar on the server does nothing and doesn't crash (`dist = CLIENT`).

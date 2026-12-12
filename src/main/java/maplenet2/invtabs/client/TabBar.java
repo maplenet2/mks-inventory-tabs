@@ -2,6 +2,7 @@ package maplenet2.invtabs.client;
 
 import java.util.List;
 
+import maplenet2.invtabs.compat.JustLevelingCompat;
 import maplenet2.invtabs.tab.Frame;
 import maplenet2.invtabs.tab.TabDefinition;
 import maplenet2.invtabs.tab.TabRegistry;
@@ -11,7 +12,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,6 +35,8 @@ public final class TabBar {
     private static int left;
     private static int top;
     private static int firstSlot;
+    /** The selected tab overlaps the panel edge (container screens, and frames with joins_tab). */
+    private static boolean joinSelected;
     /** The screen of the last layout; only read right after layout() on the same screen. */
     private static Screen screen;
     private static TabDefinition selected;
@@ -57,14 +59,16 @@ public final class TabBar {
         if (screen instanceof AbstractContainerScreen<?> c) {
             left = c.getGuiLeft();
             top = c.getGuiTop();
+            joinSelected = true;
         } else {
             Frame frame = sel.frame() != null ? sel.frame() : Frame.DEFAULT;
             if (!frame.bounds(screen, frameOut)) return false;
             left = frameOut[0];
             top = frameOut[1];
+            joinSelected = frame.joinsTab();
         }
         if (top < ABOVE) return false; // no room above the panel (e.g. Antique Atlas full-screen at a large GUI scale)
-        firstSlot = reservedSlots(screen);
+        firstSlot = reservedSlots(screen, sel);
         TabBar.screen = screen;
         selected = sel;
         tabs = list;
@@ -72,11 +76,13 @@ public final class TabBar {
     }
 
     /**
-     * Just Leveling Fork draws its own Inventory/Aptitudes tabs in slots 0-1 above the inventory. Until those are
-     * absorbed (phase 3), start our row after them there.
+     * Just Leveling Fork draws its own Inventory/Aptitudes tabs in slots 0-1 above the inventory and its own screen.
+     * Normally they are hidden (absorbed); if not (unsupported JL version, or turned off in config), start our row
+     * after them there.
      */
-    private static int reservedSlots(Screen screen) {
-        return screen instanceof InventoryScreen && ModList.get().isLoaded("justlevelingfork") ? 2 : 0;
+    private static int reservedSlots(Screen screen, TabDefinition sel) {
+        boolean jlDrawsHere = screen instanceof InventoryScreen || JustLevelingCompat.TAB_ID.equals(sel.id());
+        return jlDrawsHere && JustLevelingCompat.ownTabsVisible() ? 2 : 0;
     }
 
     static TabDefinition selected() {
@@ -84,11 +90,11 @@ public final class TabBar {
     }
 
     /**
-     * Draws the row. On container screens this runs after the panel, so unselected tabs are cut at the panel edge and
-     * the selected one overlaps it by 4 px to join it, as in the creative inventory. Other screens draw their own
-     * panel, so every tab stops at its edge there.
+     * Draws the row, always after the panel. Unselected tabs are cut at the panel edge; the selected one overlaps it by
+     * 4 px to join it, as in the creative inventory, when the panel is vanilla-style (container screens, and frames
+     * with {@code joins_tab}). On other screens every tab stops at the panel edge.
      */
-    static void render(GuiGraphics g, boolean containerScreen) {
+    static void render(GuiGraphics g) {
         int slot = firstSlot - 1;
         for (TabDefinition tab : tabs) {
             if (!shown(tab)) continue;
@@ -97,7 +103,7 @@ public final class TabBar {
             int y = top - ABOVE;
             int column = Math.min(slot, 6);
             boolean isSelected = tab == selected;
-            if (isSelected && containerScreen) {
+            if (isSelected && joinSelected) {
                 g.blitSprite(SELECTED[column], x, y, TAB_WIDTH, TAB_HEIGHT);
             } else {
                 g.blitSprite(isSelected ? SELECTED[column] : UNSELECTED[column], TAB_WIDTH, TAB_HEIGHT, 0, 0, x, y, TAB_WIDTH, ABOVE);
