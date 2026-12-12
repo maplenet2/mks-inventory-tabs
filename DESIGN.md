@@ -22,13 +22,13 @@ Resource packs (and KubeJS client assets) can add tabs, or replace a built-in on
 | --- | --- | --- |
 | `id` | string | Unique id, used in config (`disabledTabs`, `tabOrder`). Defaults to the file name. |
 | `requires_mod` | string or list | The tab exists only if all these mod ids are loaded. Omit for always-on tabs. |
-| `title` | string | Translation key or literal text for the tooltip. |
+| `title` | string | Translation key for the tooltip. Default `invtabs.tab.<id>`, from our lang file. |
 | `icon` | object | Exactly one of `{"item": "ns:id"}`, `{"sprite": "ns:path"}` (GUI atlas sprite) or `{"texture": "ns:path.png", "size": 16}`. A built-in `{"player_head": true}` for the Inventory tab. |
-| `order` | int | Default position; lower comes first. `tabOrder` in config overrides it. |
+| `order` | int | Default position (default 1000); lower comes first. `tabOrder` in config overrides it. |
 | `open` | object | How to open the menu; see "Open actions". |
 | `screens` | list of class names | While one of these screens is open, this tab is the selected one and the bar is drawn on it. Matched with `isInstance` on the class and its superclasses, looked up by name (never loaded eagerly). |
 | `return_to_inventory` | bool | Default `true`. Closing a screen this tab opened goes back to the inventory. Ignored when the global config is off. |
-| `frame` | `{ "width": w, "height": h }` | For non-container screens: the size of the centred panel the bar sits on. Container screens use their real `leftPos/topPos/imageWidth`. |
+| `frame` | `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Container screens use their real `leftPos/topPos/imageWidth`. |
 
 Built-in files (phase order):
 
@@ -45,11 +45,11 @@ Built-in files (phase order):
   "frame": { "width": 176, "height": 166 } }
 
 // antique_atlas.json
-{ "id": "antique_atlas", "requires_mod": "antique_atlas", "title": "key.antique_atlas.open",
-  "icon": { "texture": "antique_atlas:icon.png", "size": 16 }, "order": 20,
+{ "id": "antique_atlas", "requires_mod": "antique_atlas", "title": "invtabs.tab.antique_atlas",
+  "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 }, "order": 20,
   "open": { "type": "keybind", "key": "key.antique_atlas.open" },
   "screens": ["folk.sisby.antique_atlas.gui.AtlasScreen"],
-  "frame": { "width": 310, "height": 218 } }
+  "frame": { "methods": ["getGuiX", "getGuiY", "getWidth", "getHeight"] } }
 
 // confluence.json
 { "id": "confluence", "requires_mod": "confluence", "title": "invtabs.tab.confluence",
@@ -119,7 +119,7 @@ Coordinates follow vanilla `CreativeModeInventoryScreen.renderTabButton` / `getT
 | Thing | Value |
 | --- | --- |
 | Anchor (container screens) | `screen.getGuiLeft()`, `getGuiTop()`, `getXSize()`. Read every frame, so the recipe-book shift (`leftPos` +77) is followed automatically. |
-| Anchor (other screens) | centred `frame`: `left = (width - w) / 2`, `top = (height - h) / 2` |
+| Anchor (other screens) | the tab's `frame`: a fixed size centred, or the screen's own bounds methods |
 | Unselected tab | sprite `minecraft:container/creative_inventory/tab_top_unselected_{1..7}` (by column), drawn with the sub-region blit `blitSprite(sprite, 26, 32, 0, 0, x, y, 26, 28)` so it stops at the panel edge |
 | Selected tab | `tab_top_selected_{1..7}`, full 26×32, so it overlaps the panel by 4 px and merges with it |
 | Icon | 16×16 at `(x + 5, y + 9)` (selected) / `(x + 5, y + 10)` (unselected) |
@@ -157,8 +157,9 @@ Hooks (no mixins):
   `shouldApplyMixin` returns true for the JL mixin only when `LoadingModList.get().getModFileById("justlevelingfork")`
   reports exactly version `1.2.9`. Otherwise it logs `JL <v> not supported; its own tabs stay visible` and skips it.
 - `neoforge.mods.toml`: `justlevelingfork` is `type="optional"`, `versionRange="*"`, `ordering="AFTER"`, `side="CLIENT"`.
-- The rest of the mod checks the same gate. If JL's tabs were not absorbed, our bar is offset by 2×27 px to sit
-  beside JL's tabs instead of on top of them.
+- The rest of the mod checks the same gate. If JL's tabs were not absorbed, our bar is offset by 2×27 px on
+  `InventoryScreen` to sit beside JL's tabs instead of on top of them (`TabBar.reservedSlots`). Until phase 3 this
+  offset applies whenever JL is loaded.
 
 ## Config (`config/invtabs-client.toml`, `ModConfigSpec`, type CLIENT)
 | Key | Default | Meaning |

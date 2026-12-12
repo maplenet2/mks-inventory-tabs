@@ -5,7 +5,7 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | planning done, no feature code yet (skeleton from `_template` only) |
+| Status | phase 1 done and tested in game (core + Antique Atlas); phase 2 (Confluence) next |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
@@ -31,11 +31,17 @@ Just Leveling's own tabs are hidden through a version-gated optional mixin, and 
 our tabs. The row scrolls when it is full. Closing a menu that a tab opened returns to the inventory.
 
 ## Key files
-- `InventoryTabs.java` - entry point (template skeleton so far)
-- Planned layout: see DESIGN.md "Code layout"
+- `InventoryTabs.java` - entry point: config, reload listener, event registration
+- `tab/TabRegistry.java` - JSON loading (`Loader`), filtering, ordering, screen class -> tab cache, startup log line
+- `tab/TabDefinition.java`, `TabIcon.java`, `OpenAction.java`, `Frame.java` - the tab data model
+- `client/TabBar.java` - layout, drawing, hit testing; `client/TabEvents.java` - all game-bus listeners
+- `client/ReturnToInventory.java` - return-on-close and the "nothing opened" fallback; `client/Screens.java` - open/close helpers
+- `mixin/KeyMappingAccessor.java` - `clickCount` accessor
+- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, antique_atlas)
+- Dev test: `run\mods` holds copies of antique-atlas and surveyor 2.1.1 from the instance (gitignored)
 
 ## How to verify
-- `latest.log` contains `[Inventory Tabs] active: N tabs [...]; JL tabs absorbed: yes|no|n/a`.
+- `latest.log` contains `[Inventory Tabs] active: N tabs [...]` (plus `; skipped: {...}` with reasons). Phase 3 adds the JL part.
 - In game: press E. The tab row shows Inventory, Aptitudes, Antique Atlas and Confluence. Confluence's tree button
   is gone. Each tab opens its menu, and Esc goes back to the inventory.
 - Full checklist: DESIGN.md "Test checklist".
@@ -50,22 +56,28 @@ our tabs. The row scrolls when it is full. Closing a menu that a tab opened retu
   vanilla accessor mixins and one optional mixin into Just Leveling.
 - Use vanilla creative-tab sprites so the pack's dark GUI resource pack themes the tabs automatically.
 - Tab definitions are data (JSON via ResourceManager), so adding a mod usually needs no Java.
-- The pack runs Antique Atlas with `fullscreen = true` (`config\antique-atlas.toml`). That leaves no room above the
-  book, so the bar is not drawn on the atlas, and Esc returns to the inventory instead. Revisit if the user wants an
-  overlay bar on full-screen menus.
+- The pack runs Antique Atlas with `fullscreen = true` (`config\antique-atlas.toml`). The atlas frame reads the book's
+  real bounds (`getGuiX/getGuiY/getWidth/getHeight`, by name), and the bar is drawn only if 28 px fit above the book.
+  Full-screen leaves about 5% of the window plus 5 px, so the bar appears at GUI scale 2 on 1080p and not at scale 3+.
+  Esc returns to the inventory either way. Revisit if the user wants an overlay bar on full-screen menus.
+- Phase 1, interim: while Just Leveling is loaded, its own two tabs still draw, so on `InventoryScreen` our row
+  starts at slot 2 (`TabBar.reservedSlots`). Phase 3 removes this when JL's tabs are absorbed.
+- Phase 1: the row is hidden when only the inventory tab is active (nothing to switch to).
+- 2026-12-12 (user): the Antique Atlas tab shows the atlas item (`textures/item/atlas.png`), not the mod logo.
 
 ## Open issues / next steps
 Phases (one or more sessions each; build and test after each):
 1. **Core + Antique Atlas:** config, JSON loader, tab registry, Inventory tab, rendering and clicks on
-   `InventoryScreen`, `keybind` action, return-to-inventory, the startup log line.
+   `InventoryScreen`, `keybind` action, return-to-inventory, the startup log line. **Built 2026-12-12; the dev client
+   loads with `active: 2 tabs [inventory, antique_atlas]`; user-tested in game.**
 2. **Confluence:** `widget` action, hiding the original button, `ExtraInventoryScreen` marked active.
 3. **Just Leveling:** `screen` action, version-gated `DrawTabs` mixin + plugin, Aptitudes tab.
 4. **Polish:** scrolling (arrows + wheel), `tabOrder`, creative handling, tooltips, README.
 5. **More mods:** through the TARGETS.md checklist.
 
 Open questions:
-- Does the Inventory tab's player-head icon need the skin loaded (like JL's `Utils.playerHead()`)? Check JL's helper
-  in phase 1.
+- Player-head icon: uses `ResolvableProfile(player.getGameProfile())` on a player head stack. Check in game that the
+  skin shows; dev accounts have no skin, so check it in the real instance.
 - Dev testing: Confluence has many dependencies, so test it in the real instance (only when the user OKs copying
   the jar).
 
@@ -77,6 +89,13 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 1. Extracted the NeoForge 21.1.267 sources and checked every API against them. Built the config,
+  JSON tab loader, registry, tab bar (vanilla creative-tab sprites, drawn in `ContainerScreenEvent.Render.Background`),
+  click handling, the `inventory` and `keybind` actions, return-to-inventory with the "nothing opened" fallback, and the
+  `KeyMappingAccessor` mixin. Built-in tabs: inventory, antique_atlas (frame read from the Atlas book's methods).
+  `runClient` with Atlas + Surveyor: clean load, `[Inventory Tabs] active: 2 tabs [inventory, antique_atlas]`, no mixin
+  errors. User tested in game: tabs show, Atlas tab opens the map, Esc returns to the inventory, recipe-book toggle
+  keeps alignment. Then switched the Atlas icon to the atlas item texture (not re-tested, graphic only).
 - 2026-12-12: created from `_template` (`new-mod.ps1 -ModId invtabs -Name "Inventory Tabs"`). Fixed the template's
   mods.toml comment so the skeleton builds. Researched Just
   Leveling 1.2.9, Antique Atlas 2.1.1 and Confluence 1.2.13 (installed jar checked with javap). Wrote NOTES.md,

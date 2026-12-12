@@ -1,0 +1,8 @@
+{
+  "id": "inventory",
+  "title": "container.inventory",
+  "icon": { "player_head": true },
+  "order": 0,
+  "open": { "type": "inventory" },
+  "screens": ["net.minecraft.client.gui.screens.inventory.InventoryScreen"]
+}

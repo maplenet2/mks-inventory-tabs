@@ -4,7 +4,9 @@
   "package": "maplenet2.invtabs.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
-  "client": [],
+  "client": [
+    "KeyMappingAccessor"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

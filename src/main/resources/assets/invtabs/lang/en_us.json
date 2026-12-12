@@ -1,0 +1,12 @@
+{
+  "invtabs.tab.antique_atlas": "Antique Atlas",
+  "invtabs.configuration.title": "Inventory Tabs",
+  "invtabs.configuration.enabled": "Show tab bar",
+  "invtabs.configuration.enabled.tooltip": "Show the tab bar at all.",
+  "invtabs.configuration.disabledTabs": "Hidden tabs",
+  "invtabs.configuration.disabledTabs.tooltip": "Tab ids to hide, for example antique_atlas. The inventory tab cannot be hidden.",
+  "invtabs.configuration.tabOrder": "Tab order",
+  "invtabs.configuration.tabOrder.tooltip": "Optional order of tab ids. Tabs not listed follow, sorted by their built-in order.",
+  "invtabs.configuration.returnToInventory": "Return to inventory",
+  "invtabs.configuration.returnToInventory.tooltip": "Closing a menu that a tab opened goes back to the inventory. A menu opened with the mod's own key still closes to the game."
+}

@@ -28,7 +28,7 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
   (`AtlasRenderer.DEFAULT_BOOK_WIDTH/HEIGHT`), or 90% of the window when `fullscreen = true`.
 - **Pack config:** `config\antique-atlas.toml` has `fullscreen = true` and `requireItem = false`. Full-screen leaves no
   room above the book, so the bar is skipped on this screen (see NOTES Decisions).
-- **Icon:** `assets/antique_atlas/icon.png` in the jar → `{"texture": "antique_atlas:icon.png"}`.
+- **Icon:** the atlas item texture `assets/antique_atlas/textures/item/atlas.png` (16×16; the item is a renamed book with a model override, so it is drawn as a texture) → `{"texture": "antique_atlas:textures/item/atlas.png", "size": 16}`. The mod logo `icon.png` (48×48) was the first choice; the user preferred the item.
 
 ## Confluence: Otherworld 1.2.13
 - **Source:** `_reference\confluence` is **1.3.0** (newer). Verified against the installed jar

@@ -2,7 +2,7 @@
 
 Puts other mods' menus and buttons into tabs above the player inventory.
 
-> **Status:** in development. The features below are planned and are not built yet. See `NOTES.md`.
+> **Status:** in development. Built so far: the Inventory and Antique Atlas tabs. Aptitudes, Confluence and scrolling are still to come. See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -16,7 +16,7 @@ Open your inventory (E) and a row of tabs appears along the top:
 | --- | --- | --- |
 | Inventory | always | the normal inventory |
 | Aptitudes | Just Leveling Fork is installed | the Aptitudes screen (replaces Just Leveling's own tabs) |
-| Antique Atlas | Antique Atlas is installed | the map, the same as pressing M |
+| Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
 | Confluence | Confluence: Otherworld is installed | the extra inventory (replaces the small tree button) |
 
 - Closing a menu you opened from a tab (Esc) takes you back to the inventory. Opening it with the mod's own key still

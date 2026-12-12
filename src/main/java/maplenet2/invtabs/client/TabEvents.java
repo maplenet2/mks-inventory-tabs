@@ -1,0 +1,75 @@
+package maplenet2.invtabs.client;
+
+import maplenet2.invtabs.InventoryTabs;
+import maplenet2.invtabs.tab.TabDefinition;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+
+/** All game-bus listeners. Screens without a tab cost one cached class lookup per event. */
+public final class TabEvents {
+    public static void register(IEventBus gameBus) {
+        gameBus.addListener(TabEvents::onContainerBackground);
+        gameBus.addListener(TabEvents::onRenderPost);
+        gameBus.addListener(EventPriority.HIGH, TabEvents::onMousePressed);
+        gameBus.addListener(EventPriority.LOWEST, TabEvents::onOpening);
+        gameBus.addListener(TabEvents::onClosing);
+        gameBus.addListener(TabEvents::onClientTick);
+    }
+
+    /** Container screens: after the panel, before slots, items and tooltips. */
+    private static void onContainerBackground(ContainerScreenEvent.Render.Background e) {
+        if (TabBar.layout(e.getContainerScreen())) TabBar.render(e.getGuiGraphics(), true);
+    }
+
+    /** Other screens draw the whole row here (on top). Every screen draws the tab tooltip here. */
+    private static void onRenderPost(ScreenEvent.Render.Post e) {
+        Screen screen = e.getScreen();
+        if (!TabBar.layout(screen)) return;
+        var g = e.getGuiGraphics();
+        if (!(screen instanceof AbstractContainerScreen<?>)) {
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 300.0F);
+            TabBar.render(g, false);
+            g.pose().popPose();
+        }
+        TabBar.renderTooltip(g, Minecraft.getInstance().font, e.getMouseX(), e.getMouseY());
+    }
+
+    /** A click on a tab never reaches the screen (so it can't drop the carried item as an "outside" click). */
+    private static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre e) {
+        if (e.getButton() != 0 || !TabBar.layout(e.getScreen())) return;
+        TabDefinition tab = TabBar.tabAt(e.getMouseX(), e.getMouseY());
+        if (tab == null) return;
+        e.setCanceled(true);
+        if (tab == TabBar.selected()) return;
+        Minecraft mc = Minecraft.getInstance();
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        try {
+            tab.action().run(mc, tab);
+        } catch (RuntimeException ex) {
+            InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}' failed to open", tab.id(), ex);
+        }
+    }
+
+    private static void onOpening(ScreenEvent.Opening e) {
+        if (!e.isCanceled()) ReturnToInventory.onOpening(e.getNewScreen());
+    }
+
+    private static void onClosing(ScreenEvent.Closing e) {
+        ReturnToInventory.onClosing(e.getScreen());
+    }
+
+    private static void onClientTick(ClientTickEvent.Post e) {
+        ReturnToInventory.onClientTick(Minecraft.getInstance());
+    }
+
+    private TabEvents() {}
+}
