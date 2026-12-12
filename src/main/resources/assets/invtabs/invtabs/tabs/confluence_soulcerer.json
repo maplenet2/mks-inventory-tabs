@@ -1,0 +1,10 @@
+{
+  "id": "confluence_soulcerer",
+  "requires_mod": "confluence",
+  "title": "key.confluence.soulcerer.overview",
+  "icon": { "item": "confluence:soulcerer_emblem" },
+  "order": 60,
+  "open": { "type": "keybind", "key": "key.confluence.soulcerer.overview" },
+  "screens": ["org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen"],
+  "frame": "none"
+}

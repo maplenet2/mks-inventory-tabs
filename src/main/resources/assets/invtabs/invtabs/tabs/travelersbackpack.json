@@ -1,0 +1,14 @@
+{
+  "id": "travelersbackpack",
+  "requires_mod": "travelersbackpack",
+  "title": "invtabs.tab.travelersbackpack",
+  "icon": { "item": "travelersbackpack:standard" },
+  "order": 10,
+  "open": { "type": "keybind", "key": "key.travelersbackpack.inventory", "close_screen": false },
+  "screens": ["com.tiviacz.travelersbackpack.client.screens.AbstractBackpackScreen"],
+  "available_when": {
+    "method": "com.tiviacz.travelersbackpack.capability.AttachmentUtils.isWearingBackpack",
+    "args": ["player"],
+    "hint": "invtabs.tab.travelersbackpack.unavailable"
+  }
+}

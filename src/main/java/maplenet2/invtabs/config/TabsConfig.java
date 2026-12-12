@@ -37,8 +37,25 @@ public final class TabsConfig {
         }
     }
 
-    /** One tab's section. {@code hideOriginalButton} exists only for tabs that replace a button. */
-    private record TabSettings(ModConfigSpec.BooleanValue showTab, @Nullable ModConfigSpec.BooleanValue hideOriginalButton) {}
+    /** How a tab that can't be used right now (Traveler's Backpack without a worn backpack) is shown. */
+    public enum WhenUnavailable implements TranslatableEnum {
+        /** Shown dimmed; the tooltip says what it needs; clicks do nothing. */
+        GREYED_OUT,
+        /** Not shown until it can be used. */
+        HIDDEN;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable("invtabs.configuration.whenUnavailable." + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    /**
+     * One tab's section. {@code hideOriginalButton} exists only for tabs that replace a button, {@code whenUnavailable}
+     * only for tabs with a condition.
+     */
+    private record TabSettings(ModConfigSpec.BooleanValue showTab, @Nullable ModConfigSpec.BooleanValue hideOriginalButton,
+                               @Nullable ModConfigSpec.EnumValue<WhenUnavailable> whenUnavailable) {}
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -55,10 +72,13 @@ public final class TabsConfig {
 
         b.comment("One section per tab. A tab only appears when its mod is installed. The inventory tab is always shown.")
                 .translation("invtabs.configuration.tabs").push("tabs");
-        tab(b, "aptitudes", "Aptitudes", "Hide Just Leveling's own Inventory and Aptitudes tabs above the inventory. Applies at once.");
-        tab(b, "antique_atlas", "Antique Atlas", null);
+        tab(b, "aptitudes", "Aptitudes", "Hide Just Leveling's own Inventory and Aptitudes tabs above the inventory. Applies at once.", null);
+        tab(b, "antique_atlas", "Antique Atlas", null, null);
         tab(b, "confluence", "Confluence",
-                "Hide Confluence's tree button next to the inventory. Takes effect the next time the inventory opens.");
+                "Hide Confluence's tree button next to the inventory. Takes effect the next time the inventory opens.", null);
+        tab(b, "confluence_soulcerer", "Soulcerer Overview (Confluence)", null, null);
+        tab(b, "parcool", "ParCool Skill Tree", null, null);
+        tab(b, "travelersbackpack", "Traveler's Backpack", null, "while no backpack is worn on your back");
         b.pop();
 
         SPEC = b.build();
@@ -67,10 +87,12 @@ public final class TabsConfig {
     /**
      * Adds a tab's section.
      *
-     * @param hideComment the hideOriginalButton comment (what it hides, and when that applies); null if the tab replaces
-     *                    nothing
+     * @param hideComment   the hideOriginalButton comment (what it hides, and when that applies); null if the tab
+     *                      replaces nothing
+     * @param unavailableWhen when the tab can't be used, for the whenUnavailable comment; null if it always can
      */
-    private static void tab(ModConfigSpec.Builder b, String id, String name, @Nullable String hideComment) {
+    private static void tab(ModConfigSpec.Builder b, String id, String name, @Nullable String hideComment,
+                            @Nullable String unavailableWhen) {
         b.comment(name + " tab").translation("invtabs.configuration.tab." + id).push(id);
         var show = b.comment("Show the " + name + " tab.")
                 .translation("invtabs.configuration.showTab")
@@ -79,8 +101,13 @@ public final class TabsConfig {
                 .comment(hideComment)
                 .translation("invtabs.configuration.hideOriginalButton")
                 .define("hideOriginalButton", true);
+        var when = unavailableWhen == null ? null : b
+                .comment("How the tab looks " + unavailableWhen + ": GREYED_OUT = dimmed, with a hint when you point at it;",
+                        "HIDDEN = not shown until it can be used.")
+                .translation("invtabs.configuration.whenUnavailable")
+                .defineEnum("whenUnavailable", WhenUnavailable.GREYED_OUT);
         b.pop();
-        TABS.put(id, new TabSettings(show, hide));
+        TABS.put(id, new TabSettings(show, hide, when));
     }
 
     private static boolean isString(Object o) {
@@ -104,6 +131,13 @@ public final class TabsConfig {
     public static boolean showTab(String id) {
         TabSettings s = TABS.get(id);
         return s == null || !SPEC.isLoaded() || s.showTab().get();
+    }
+
+    /** The tab's own setting; GREYED_OUT for tabs without a section (resource-pack tabs). */
+    public static WhenUnavailable whenUnavailable(String id) {
+        TabSettings s = TABS.get(id);
+        if (s == null || s.whenUnavailable() == null || !SPEC.isLoaded()) return WhenUnavailable.GREYED_OUT;
+        return s.whenUnavailable().get();
     }
 
     /** The tab's own setting if it has one, otherwise the tab file's {@code hide_original}. */

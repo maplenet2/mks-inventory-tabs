@@ -3,14 +3,17 @@ package maplenet2.invtabs.client;
 import java.util.List;
 
 import maplenet2.invtabs.compat.JustLevelingCompat;
+import maplenet2.invtabs.config.TabsConfig;
 import maplenet2.invtabs.tab.Frame;
 import maplenet2.invtabs.tab.TabDefinition;
 import maplenet2.invtabs.tab.TabRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +38,8 @@ public final class TabBar {
     private static final int ARROW_HEIGHT = 17;
     /** An arrow plus the 1 px gap before the tabs. */
     private static final int ARROW_SPACE = ARROW_WIDTH + 1;
+    /** Colour multiplier for greyed-out tabs. */
+    private static final float GREY = 0.5F;
 
     private static final ResourceLocation[] UNSELECTED = sprites("unselected");
     private static final ResourceLocation[] SELECTED = sprites("selected");
@@ -60,6 +65,8 @@ public final class TabBar {
     private static boolean joinSelected;
     /** Indexes into {@link #tabs} of the tabs shown on this screen, in order; the first {@link #shownCount} count. */
     private static int[] shown = new int[8];
+    /** Parallel to {@link #shown}: drawn greyed out (its condition is false and it is set to GREYED_OUT). */
+    private static boolean[] greyed = new boolean[8];
     private static int shownCount;
     /** Index into {@link #shown} of the first visible tab. Kept for the session. */
     private static int scroll;
@@ -128,14 +135,22 @@ public final class TabBar {
 
     /** Fills {@link #shown}; returns the selected tab's position in it. */
     private static int collectShown(TabDefinition sel) {
-        if (shown.length < tabs.size()) shown = new int[tabs.size()];
+        if (shown.length < tabs.size()) {
+            shown = new int[tabs.size()];
+            greyed = new boolean[tabs.size()];
+        }
+        Minecraft mc = Minecraft.getInstance();
         shownCount = 0;
         int selectedAt = 0;
         for (int i = 0; i < tabs.size(); i++) {
             TabDefinition tab = tabs.get(i);
-            // A tab can be missing from one screen only: a widget tab whose button this screen should have but doesn't.
+            // A widget tab whose button this screen should have but doesn't is left out on this screen.
             if (tab != sel && !WidgetCapture.visibleOn(screen, tab)) continue;
+            // A tab whose condition is false (no backpack worn) is greyed out or left out, per its config.
+            boolean unavailable = tab != sel && tab.availableWhen() != null && !tab.availableWhen().test(mc);
+            if (unavailable && TabsConfig.whenUnavailable(tab.id()) == TabsConfig.WhenUnavailable.HIDDEN) continue;
             if (tab == sel) selectedAt = shownCount;
+            greyed[shownCount] = unavailable;
             shown[shownCount++] = i;
         }
         return selectedAt;
@@ -167,6 +182,8 @@ public final class TabBar {
             int x = rowX + k * STEP;
             int column = column(x);
             boolean isSelected = tab == selected;
+            boolean dim = greyed[scroll + k];
+            if (dim) g.setColor(GREY, GREY, GREY, 1.0F);
             if (isSelected && joinSelected) {
                 g.blitSprite(SELECTED[column], x, y, TAB_WIDTH, TAB_HEIGHT);
             } else {
@@ -176,6 +193,7 @@ public final class TabBar {
             g.pose().translate(0.0F, 0.0F, 100.0F);
             tab.icon().render(g, x + 5, y + 9);
             g.pose().popPose();
+            if (dim) g.setColor(1.0F, 1.0F, 1.0F, 1.0F); // flushes the icon first, so it is drawn dimmed too
         }
         if (arrows) {
             int arrowY = y + (ABOVE - ARROW_HEIGHT) / 2;
@@ -205,12 +223,24 @@ public final class TabBar {
 
     @Nullable
     static TabDefinition tabAt(double mouseX, double mouseY) {
-        if (!inRow(mouseY)) return null;
+        int i = indexAt(mouseX, mouseY);
+        return i < 0 ? null : tabs.get(shown[i]);
+    }
+
+    /** True if the tab under the mouse is greyed out (it can't be used right now). */
+    static boolean greyedAt(double mouseX, double mouseY) {
+        int i = indexAt(mouseX, mouseY);
+        return i >= 0 && greyed[i];
+    }
+
+    /** Index into {@link #shown} of the tab under the mouse, or -1. */
+    private static int indexAt(double mouseX, double mouseY) {
+        if (!inRow(mouseY)) return -1;
         double dx = mouseX - rowX;
-        if (dx < 0) return null;
+        if (dx < 0) return -1;
         int k = (int) (dx / STEP);
-        if (k >= visible || dx - k * STEP >= TAB_WIDTH) return null; // past the last tab, or the 1 px gap between tabs
-        return tabs.get(shown[scroll + k]);
+        if (k >= visible || dx - k * STEP >= TAB_WIDTH) return -1; // past the last tab, or the 1 px gap between tabs
+        return scroll + k;
     }
 
     /** -1 over the left arrow, 1 over the right one, 0 elsewhere. Only arrows that can scroll count. */
@@ -237,9 +267,17 @@ public final class TabBar {
         return true;
     }
 
+    /** The tab's title; a greyed-out tab adds its hint (what it needs) as a second, grey line. */
     static void renderTooltip(GuiGraphics g, Font font, int mouseX, int mouseY) {
-        TabDefinition tab = tabAt(mouseX, mouseY);
-        if (tab != null) g.renderTooltip(font, tab.title(), mouseX, mouseY);
+        int i = indexAt(mouseX, mouseY);
+        if (i < 0) return;
+        TabDefinition tab = tabs.get(shown[i]);
+        Component hint = greyed[i] ? tab.availableWhen().hint() : null;
+        if (hint == null) {
+            g.renderTooltip(font, tab.title(), mouseX, mouseY);
+        } else {
+            g.renderComponentTooltip(font, List.of(tab.title(), hint), mouseX, mouseY);
+        }
     }
 
     private TabBar() {}

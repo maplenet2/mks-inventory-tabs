@@ -1,6 +1,7 @@
 package maplenet2.invtabs.client;
 
 import maplenet2.invtabs.tab.CloseTo;
+import maplenet2.invtabs.tab.TabCondition;
 import maplenet2.invtabs.tab.TabDefinition;
 import maplenet2.invtabs.tab.TabRegistry;
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,12 @@ public final class TabEvents {
             TabBar.render(g, e.getMouseX(), e.getMouseY());
             g.pose().popPose();
         }
+        // In front of the tab icons: on other screens the row is drawn at z+300, and item icons add 100 + 150 more,
+        // which is past the tooltip's own z of 400.
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, 500.0F);
         TabBar.renderTooltip(g, Minecraft.getInstance().font, e.getMouseX(), e.getMouseY());
+        g.pose().popPose();
     }
 
     /**
@@ -68,7 +74,7 @@ public final class TabEvents {
             return;
         }
         e.setCanceled(true);
-        if (tab == TabBar.selected()) return;
+        if (tab == TabBar.selected() || TabBar.greyedAt(mx, my)) return; // greyed out: its tooltip says what it needs
         playClick();
         ReturnToTab.run(Minecraft.getInstance(), tab, TabBar.selected());
     }
@@ -119,6 +125,7 @@ public final class TabEvents {
 
     /** ReturnToTab first: a return it opens this tick ends the cursor hold in the same tick. */
     private static void onClientTick(ClientTickEvent.Post e) {
+        TabCondition.onClientTick();
         Minecraft mc = Minecraft.getInstance();
         ReturnToTab.onClientTick(mc);
         CursorKeeper.onClientTick(mc);

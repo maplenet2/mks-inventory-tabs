@@ -39,11 +39,44 @@ public sealed interface OpenAction {
         String type = GsonHelper.getAsString(json, "type");
         return switch (type) {
             case "inventory" -> new Inventory();
-            case "keybind" -> new Keybind(GsonHelper.getAsString(json, "key"));
+            case "keybind" -> new Keybind(GsonHelper.getAsString(json, "key"), GsonHelper.getAsBoolean(json, "close_screen", true));
             case "widget" -> Widget.parse(json);
             case "screen" -> new ScreenAction(GsonHelper.getAsString(json, "class"));
-            default -> throw new JsonParseException("unknown open type '" + type + "' (known: inventory, keybind, widget, screen)");
+            case "static_method" -> new StaticMethod(StaticCall.parse(json, "method"));
+            default -> throw new JsonParseException(
+                    "unknown open type '" + type + "' (known: inventory, keybind, widget, screen, static_method)");
         };
+    }
+
+    /**
+     * Calls the mod's own public static "open my menu" method, e.g. ParCool's {@code GuiHelper.openSkillTreeGui(Player)}
+     * (which its key handler calls). For mods whose key can't be pressed through {@code KeyMapping.clickCount} because
+     * they read it their own way. The current screen is closed first through onClose(), so container menus close
+     * properly; the method is expected to open its screen at once.
+     */
+    final class StaticMethod implements OpenAction {
+        private final StaticCall call;
+
+        StaticMethod(StaticCall call) {
+            this.call = call;
+        }
+
+        @Override
+        public String unavailableReason(Minecraft mc) {
+            return call.problem();
+        }
+
+        @Override
+        public void run(Minecraft mc, TabDefinition tab) {
+            if (call.problem() != null || mc.player == null) return;
+            Screens.closeAll(mc);
+            ReturnToTab.expect(tab, true); // before the call: the screen opens during it
+            try {
+                call.call(mc);
+            } catch (Throwable t) {
+                InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}': {} failed", tab.id(), call, t);
+            }
+        }
     }
 
     /**
@@ -102,7 +135,11 @@ public sealed interface OpenAction {
     /**
      * Presses the button another mod adds to a screen (by default the inventory), found by its sprite or its message's
      * translation key. {@link WidgetCapture} finds the button when the screen initialises and can hide the original.
-     * From a screen that doesn't have the button, the inventory is opened first and the button pressed there.
+     * From a screen that doesn't have the button, the inventory is opened first and the button pressed there. With
+     * {@code "press_anywhere": true} the button captured last time is pressed directly instead, which skips showing the
+     * inventory in between. Only for buttons whose press doesn't use their screen (Confluence's just sends
+     * {@code OpenMenuPacketC2S} with {@code player.containerMenu}'s carried item; the server's openMenu closes the
+     * current container).
      */
     final class Widget implements OpenAction {
         private static final String INVENTORY_SCREEN = InventoryScreen.class.getName();
@@ -110,14 +147,17 @@ public sealed interface OpenAction {
         @Nullable private final ResourceLocation sprite;
         @Nullable private final String message;
         private final boolean hideOriginal;
+        private final boolean pressAnywhere;
         /** Class names of the screens the button lives on. */
         private final List<String> on;
         private boolean warned;
 
-        private Widget(@Nullable ResourceLocation sprite, @Nullable String message, boolean hideOriginal, List<String> on) {
+        private Widget(@Nullable ResourceLocation sprite, @Nullable String message, boolean hideOriginal, boolean pressAnywhere,
+                       List<String> on) {
             this.sprite = sprite;
             this.message = message;
             this.hideOriginal = hideOriginal;
+            this.pressAnywhere = pressAnywhere;
             this.on = on;
         }
 
@@ -133,7 +173,8 @@ public sealed interface OpenAction {
                 on.add(INVENTORY_SCREEN);
             }
             return new Widget(sprite == null ? null : ResourceLocation.parse(sprite), message,
-                    GsonHelper.getAsBoolean(json, "hide_original", true), List.copyOf(on));
+                    GsonHelper.getAsBoolean(json, "hide_original", true), GsonHelper.getAsBoolean(json, "press_anywhere", false),
+                    List.copyOf(on));
         }
 
         public boolean hideOriginal() {
@@ -159,6 +200,7 @@ public sealed interface OpenAction {
         @Override
         public void run(Minecraft mc, TabDefinition tab) {
             AbstractButton button = WidgetCapture.find(mc.screen, tab);
+            if (button == null && pressAnywhere) button = WidgetCapture.lastFound(tab);
             if (button == null && on.contains(INVENTORY_SCREEN) && !(mc.screen instanceof InventoryScreen)) {
                 ReturnToTab.disarm();
                 Screens.openInventory(mc); // initialises the inventory, which captures the button
@@ -190,13 +232,20 @@ public sealed interface OpenAction {
     /**
      * Presses the mod's KeyMapping, exactly as the player would: close the current screen first (many mods open their
      * menu only when no screen is open), then add one click that the mod's own consumeClick() loop picks up.
+     * <p>
+     * {@code "close_screen": false} skips the close, for mods that read the key with a screen open and open their menu
+     * through the server (Traveler's Backpack): the current screen stays until the new menu replaces it, instead of
+     * showing the world for the server round trip. Only safe when the menu is opened by the server, whose openMenu
+     * closes the current container properly.
      */
     final class Keybind implements OpenAction {
         private final String name;
+        private final boolean closeScreen;
         private KeyMapping mapping;
 
-        Keybind(String name) {
+        Keybind(String name, boolean closeScreen) {
             this.name = name;
+            this.closeScreen = closeScreen;
         }
 
         private KeyMapping find(Minecraft mc) {
@@ -220,7 +269,7 @@ public sealed interface OpenAction {
         public void run(Minecraft mc, TabDefinition tab) {
             KeyMapping key = find(mc);
             if (key == null) return;
-            Screens.closeAll(mc);
+            if (closeScreen) Screens.closeAll(mc);
             KeyMappingAccessor acc = (KeyMappingAccessor) key;
             acc.invtabs$setClickCount(acc.invtabs$getClickCount() + 1);
             ReturnToTab.expect(tab, true);

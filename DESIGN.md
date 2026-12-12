@@ -23,14 +23,15 @@ Resource packs (and KubeJS client assets) can add tabs, or replace a built-in on
 | `id` | string | Unique id, used in config (`[tabs.<id>]`, `tabOrder`). Defaults to the file name. |
 | `requires_mod` | string or list | The tab exists only if all these mod ids are loaded. Omit for always-on tabs. |
 | `title` | string | Translation key for the tooltip. Default `invtabs.tab.<id>`, from our lang file. |
-| `icon` | object | Exactly one of `{"item": "ns:id"}`, `{"sprite": "ns:path"}` (GUI atlas sprite) or `{"texture": "ns:path.png", "size": 16}`. A built-in `{"player_head": true}` for the Inventory tab. |
+| `icon` | object | Exactly one of `{"item": "ns:id"}`, `{"sprite": "ns:path"}` (GUI atlas sprite) or `{"texture": "ns:path.png", "size": 16}`. Texture icons also take `"tint": "#RRGGBB"` (multiplies the texture colour) and `"background": "#RRGGBB"` (a square behind the icon with a soft half-transparent 1 px edge; not used by the built-in tabs any more). A built-in `{"player_head": true}` for the Inventory tab. |
 | `order` | int | Default position (default 1000); lower comes first. `tabOrder` in config overrides it. |
 | `open` | object | How to open the menu; see "Open actions". |
 | `screens` | list of class names | While one of these screens is open, this tab is the selected one and the bar is drawn on it. Matched with `isInstance` on the class and its superclasses, looked up by name (never loaded eagerly). |
 | `close_to` | `auto` \| `game` \| `inventory` \| `mod` | Where closing the tab's screen leads; see "Closing". Default `auto`: `game` for inventory-like (container) screens, `inventory` for full-screen menus. |
-| `frame` | `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Optional `"joins_tab": true` (either form): the screen draws a vanilla-style panel there, so the selected tab overlaps its top edge by 4 px and joins it, as on the inventory (Aptitudes). Default false: every tab stops at the panel edge (right for the Atlas book). Container screens use their real `leftPos/topPos/imageWidth`. |
+| `available_when` | object | Optional. `{"method": "pkg.Class.method", "args": ["player"], "hint": "translation.key"}`: a public static `boolean` method (via `StaticCall`, no compile dependency). While it returns false the tab is greyed out (dimmed, hint as a grey second tooltip line, clicks do nothing) or hidden, per `[tabs.<id>] whenUnavailable`. Cached once per client tick; if the call throws, the tab counts as available (logged once). A missing method skips the tab with the reason in the startup line. Never applied to the selected tab. Used by Traveler's Backpack (`AttachmentUtils.isWearingBackpack`). |
+| `frame` | `"none"`, `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. `"none"`: the screen fills the window (Confluence's Soul Overview), so the bar is never drawn on it; the tab still opens it and the close rules still apply. Object forms also take `"skip_if": "method"`: a public no-arg `boolean` method on the screen; while it returns true the bar is not drawn (ParCool's `isFullscreen`). Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Optional `"joins_tab": true` (either form): the screen draws a vanilla-style panel there, so the selected tab overlaps its top edge by 4 px and joins it, as on the inventory (Aptitudes). Default false: every tab stops at the panel edge (right for the Atlas book). Container screens use their real `leftPos/topPos/imageWidth`. |
 
-Built-in files (phase order):
+Built-in files (the order the user chose on 2026-12-12: Inventory 0, Traveler's Backpack 10, Confluence 20, Antique Atlas 30, Aptitudes 40, ParCool 50, Soulcerer Overview 60):
 
 ```jsonc
 // inventory.json
@@ -39,23 +40,44 @@ Built-in files (phase order):
 
 // aptitudes.json  (Just Leveling Fork)
 { "id": "aptitudes", "requires_mod": "justlevelingfork", "title": "screen.aptitude.title",
-  "icon": { "item": "justlevelingfork:leveling_book" }, "order": 10,
+  "icon": { "item": "justlevelingfork:leveling_book" }, "order": 40,
   "open": { "type": "screen", "class": "com.seniors.justlevelingfork.client.screen.JustLevelingScreen" },
   "screens": ["com.seniors.justlevelingfork.client.screen.JustLevelingScreen"],
   "close_to": "mod", "frame": { "width": 176, "height": 166, "joins_tab": true } }
 
 // antique_atlas.json
 { "id": "antique_atlas", "requires_mod": "antique_atlas", "title": "invtabs.tab.antique_atlas",
-  "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 }, "order": 20,
+  "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 }, "order": 30,
   "open": { "type": "keybind", "key": "key.antique_atlas.open" },
   "screens": ["folk.sisby.antique_atlas.gui.AtlasScreen"],
   "frame": { "methods": ["getGuiX", "getGuiY", "getWidth", "getHeight"] } }
 
 // confluence.json
 { "id": "confluence", "requires_mod": "confluence", "title": "invtabs.tab.confluence",
-  "icon": { "sprite": "confluence:widget/extra_inventory_button" }, "order": 30,
-  "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true },
+  "icon": { "sprite": "confluence:widget/extra_inventory_button" }, "order": 20,
+  "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true, "press_anywhere": true },
   "screens": ["org.confluence.mod.client.gui.container.ExtraInventoryScreen"] }
+
+// confluence_soulcerer.json  (Confluence's Soul Overview: fills the window, so no bar on it)
+{ "id": "confluence_soulcerer", "requires_mod": "confluence", "title": "key.confluence.soulcerer.overview",
+  "icon": { "item": "confluence:soulcerer_emblem" }, "order": 60,
+  "open": { "type": "keybind", "key": "key.confluence.soulcerer.overview" },
+  "screens": ["org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen"], "frame": "none" }
+
+// parcool.json
+{ "id": "parcool", "requires_mod": "parcool", "title": "invtabs.tab.parcool",
+  "icon": { "item": "parcool:parcool_guide" }, "order": 50,
+  "open": { "type": "static_method", "method": "com.alrex.parcool.client.gui.GuiHelper.openSkillTreeGui", "args": ["player"] },
+  "screens": ["com.alrex.parcool.client.gui.screen.ParCoolTabletScreen"],
+  "frame": { "width": 256, "height": 160, "skip_if": "isFullscreen" } }
+
+// travelersbackpack.json
+{ "id": "travelersbackpack", "requires_mod": "travelersbackpack", "title": "invtabs.tab.travelersbackpack",
+  "icon": { "item": "travelersbackpack:standard" }, "order": 10,
+  "open": { "type": "keybind", "key": "key.travelersbackpack.inventory", "close_screen": false },
+  "screens": ["com.tiviacz.travelersbackpack.client.screens.AbstractBackpackScreen"],
+  "available_when": { "method": "com.tiviacz.travelersbackpack.capability.AttachmentUtils.isWearingBackpack",
+                      "args": ["player"], "hint": "invtabs.tab.travelersbackpack.unavailable" } }
 ```
 (Confluence's screen is a container screen, so `close_to: auto` means GAME. Esc closes to the game even though
 Confluence's own `onClose()` would reopen the inventory.)
@@ -66,6 +88,11 @@ The Inventory tab is always first. It cannot be disabled, but the whole mod can 
 Every action starts on the client thread from a tab click. Each one plays `SoundEvents.UI_BUTTON_CLICK`.
 
 ### `keybind` - press the mod's key
+`"close_screen": false` (Traveler's Backpack): don't close the current screen first. For mods that read the key with a
+screen open and open their menu through the server: the current screen stays until the server's menu replaces it,
+instead of the world showing for the round trip (the "flash" the user saw, 2026-12-12). Only safe for server-opened
+menus, since the server's `openMenu` closes the current container; a client-only screen would leave it open.
+
 1. Resolve `key` against `Minecraft.options.keyMappings` by `KeyMapping.getName()`. Cache the result per tab;
    invalidate it on reload. If the key is not found, hide the tab and log one warning.
 2. If a screen is open, call `screen.onClose()` (the same path as Esc). For container screens this sends the
@@ -80,6 +107,12 @@ Limitation: mods that react in `InputEvent.Key` or poll `isDown()` instead of us
 `screen` or `widget` action. TARGETS.md records which kind each target is.
 
 ### `widget` - press the button the mod already adds
+`"press_anywhere": true` (Confluence): from a screen without the button, press the button captured last time
+(`WidgetCapture.lastFound`) instead of opening the inventory first, so the inventory doesn't flash in between. Only for
+buttons whose press doesn't use their screen: Confluence's sends `OpenMenuPacketC2S` with `player.containerMenu`'s
+carried item, and the server's `openMenu` closes the current container. If nothing was captured yet (the inventory
+hasn't been opened with the bar), the normal path runs.
+
 JSON: `{ "type": "widget", "sprite": "ns:path" | "message": "<translation key>", "hide_original": true, "on": [screen class names] }`.
 `on` lists the screens the button lives on; the default is `InventoryScreen`.
 1. `WidgetCapture.onInitPost`: `ScreenEvent.Init.Post` at `EventPriority.LOWEST`, after the target mod's own listener.
@@ -105,6 +138,15 @@ JSON: `{ "type": "screen", "class": "<fully qualified Screen subclass>" }`.
 If the class is missing, isn't a `Screen`, or has no public no-arg constructor, the tab is skipped with the reason in
 the startup line. On click: create the screen, then `Screens.closeAll` (Esc path, so container menus close properly),
 then `setScreen`. If the constructor throws, log it and stay on the current screen.
+
+### `static_method` - call the mod's own "open" method
+`{"type": "static_method", "method": "pkg.Class.method", "args": ["player"]}` (`args` is `[]` or `["player"]`).
+For mods whose key can't be pressed through `KeyMapping.clickCount` because they read it their own way (ParCool
+reads `ParCoolKeyBinds.Input.state().isJustPressed()`), but whose key handler calls a public static method. Found
+once by name with `Class.getMethods()` (public, static, matching parameters), then called through a cached
+`MethodHandle` (`StaticCall.java`, shared with `available_when`). A missing method skips the tab with the reason. On
+click: `Screens.closeAll`, `ReturnToTab.expect(tab, true)` (before the call, since the screen opens during it; the
+fallback reopens the inventory if nothing opens), then the call. Exceptions are logged.
 
 ### `inventory` - the built-in Inventory tab
 `Screens.openInventory`: if the current screen is another container screen, call `onClose()`, the Esc path. Its own
@@ -135,6 +177,10 @@ full-screen menu goes back to the tab it was opened from (second rule, 2026-12-1
   a 3-tick fallback opens the inventory unless a screen opens first.
 - Example: Aptitudes → Atlas tab → Esc → Aptitudes. Confluence → Atlas → Esc → Confluence (the widget action opens
   the inventory and presses the hidden tree button; the inventory shows for the server round trip).
+- If the menu opens another screen of the same tab (ParCool: skill tree → settings), the remembered screen follows it,
+  so Esc from there still returns.
+- While a tab still waits for its screen (`awaitingScreen()`: e.g. the server is opening the backpack), the cursor
+  hold doesn't end at the tick end; the server may close the current container (close packet, then open packet).
 - Opening a menu with the mod's own key never arms this, so pressing M in the world still closes to the game.
 
 ### Keeping the cursor still (`CursorKeeper.java`, `MouseHandlerMixin`)
@@ -160,7 +206,7 @@ Coordinates follow vanilla `CreativeModeInventoryScreen.renderTabButton` / `getT
 | Unselected tab | sprite `minecraft:container/creative_inventory/tab_top_unselected_{1..7}` (by column), drawn with the sub-region blit `blitSprite(sprite, 26, 32, 0, 0, x, y, 26, 28)` so it stops at the panel edge |
 | Selected tab | `tab_top_selected_{1..7}`, full 26×32, so it overlaps the panel by 4 px and merges with it (container screens, and frames with `joins_tab`); otherwise cut at 28 px like the others |
 | Icon | 16×16 at `(x + 5, y + 9)` (selected) / `(x + 5, y + 10)` (unselected) |
-| Hover | the tooltip shows `title` (`guiGraphics.renderTooltip(font, text, mx, my)`) |
+| Hover | the tooltip shows `title` (`guiGraphics.renderTooltip(font, text, mx, my)`), drawn at z+500 so it is in front of item icons (on non-container screens the row is at z+300 and items add 250) |
 | Skip the bar | when `top < 28` (no room above the panel, e.g. Atlas full-screen); the creative inventory never matches a tab, so it gets no bar (survival-only by design) |
 
 Using vanilla sprites means the pack's GUI resource pack (the dark theme in the screenshots) restyles the tabs for free.
@@ -224,6 +270,7 @@ Hooks (no mixins for drawing or input):
 | `fullScreenMenusCloseTo` | `PREVIOUS_TAB` | Where the `inventory` close rule goes: `PREVIOUS_TAB` (the tab it was opened from; the inventory if that fails), `INVENTORY`, or `GAME`. Replaced the boolean `returnToInventory` (2026-12-12). |
 | `[tabs.<id>] showTab` | `true` | Per tab: show it (when its mod is installed). |
 | `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace something: `confluence` (the tree button) and `aptitudes` (Just Leveling's own Inventory/Aptitudes tabs). |
+| `[tabs.<id>] whenUnavailable` | `GREYED_OUT` | Only for tabs with `available_when` (`travelersbackpack`): `GREYED_OUT` (dimmed, with a hint) or `HIDDEN` (not shown until available; the tabs after it shift). User decision 2026-12-12: greyed out by default. |
 
 Per-mod settings (user decision 2026-12-12) instead of global lists. NeoForge builds the config layout when the mod
 is constructed, before tab JSON loads, so each **built-in** tab needs one `tab(b, id, name, replacedButton)` line in
@@ -241,7 +288,9 @@ maplenet2/invtabs/
   tab/TabIcon.java              item | sprite | texture | player_head, cached
   tab/OpenAction.java           sealed: Inventory, Keybind, Widget, ScreenAction
   tab/CloseTo.java              close_to rule: auto | game | inventory | mod
-  tab/Frame.java                panel bounds for non-container screens: fixed or by method names
+  tab/Frame.java                panel bounds for non-container screens: none, fixed or by method names; skip_if
+  tab/StaticCall.java           a public static method found by name (static_method action, available_when)
+  tab/TabCondition.java         available_when: per-tick cached check + hint
   tab/TabRegistry.java          reload listener (Loader), ModList/config filtering, sorting, screen class → tab cache,
                                 startup log line
   client/TabBar.java            layout, drawing, hit testing (no per-frame allocation)
@@ -280,3 +329,6 @@ It is logged after the first resource load. It lists the tabs that survived the 
 9. Creative mode (out of scope): no bar, and Confluence's tree stays visible there.
 10. GUI scale 1-4 and a small window: no overlap with JEI's side panels.
 11. Dedicated server: the jar on the server does nothing and doesn't crash (`dist = CLIENT`).
+12. Traveler's Backpack: without a worn backpack the tab is dimmed, its tooltip adds the grey hint, and a click does nothing; with one worn it opens the backpack (bar on top), Esc → game. `whenUnavailable = "HIDDEN"`: the tab is gone until a backpack is worn.
+13. ParCool: the tab opens the skill tree with the bar above the tablet; settings from inside the tablet keep the tab selected; Esc → back to the previous tab; fullscreen tablet → no bar.
+14. Soulcerer Overview: the tab opens it (no bar on it); Esc → back to the previous tab.

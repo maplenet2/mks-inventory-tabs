@@ -1,0 +1,10 @@
+{
+  "id": "parcool",
+  "requires_mod": "parcool",
+  "title": "invtabs.tab.parcool",
+  "icon": { "item": "parcool:parcool_guide" },
+  "order": 50,
+  "open": { "type": "static_method", "method": "com.alrex.parcool.client.gui.GuiHelper.openSkillTreeGui", "args": ["player"] },
+  "screens": ["com.alrex.parcool.client.gui.screen.ParCoolTabletScreen"],
+  "frame": { "width": 256, "height": 160, "skip_if": "isFullscreen" }
+}

@@ -2,7 +2,8 @@
 
 Puts other mods' menus and buttons into tabs above the player inventory.
 
-> **Status:** in development. Built so far: the Inventory, Aptitudes, Antique Atlas and Confluence tabs. Scrolling is built (phase 4). See `NOTES.md`.
+> **Status:** in development. Built so far: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree and
+> Soulcerer Overview tabs, with scrolling. See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -15,9 +16,12 @@ Open your inventory (E) and a row of tabs appears along the top:
 | Tab | Shown when | Opens |
 | --- | --- | --- |
 | Inventory | always | the normal inventory |
-| Aptitudes | Just Leveling Fork is installed | the Aptitudes screen (replaces Just Leveling's own tabs) |
-| Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
+| Traveler's Backpack | Traveler's Backpack is installed | the backpack on your back. Greyed out (or hidden, see below) while you aren't wearing one |
 | Confluence | Confluence: Otherworld is installed | the extra inventory (replaces the small tree button) |
+| Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
+| Aptitudes | Just Leveling Fork is installed | the Aptitudes screen (replaces Just Leveling's own tabs) |
+| ParCool Skill Tree | ParCool! is installed | ParCool's skill tree (ParCool Guide icon) |
+| Soulcerer Overview | Confluence: Otherworld is installed | Confluence's Soulcerer Overview (Soulcerer Emblem icon). It fills the screen, so the tab row isn't shown on it; Esc takes you back |
 
 - Esc works like the inventory's for menus that look like the inventory, and goes back to the tab you came from
   in full-screen menus. See "Closing menus" below.
@@ -46,6 +50,11 @@ Inventory Tabs → Config.
     showTab = true
     # keep Confluence's tree button as well as the tab
     hideOriginalButton = false
+
+[tabs.travelersbackpack]
+    showTab = true
+    # GREYED_OUT (default) = dimmed with a hint while no backpack is worn; HIDDEN = only shown while you wear one
+    whenUnavailable = "HIDDEN"
 ```
 
 ## Changing the order
@@ -57,7 +66,8 @@ A misspelt id is reported in the log line (see "Checking that it works").
 tabOrder = ["antique_atlas", "aptitudes"]
 ```
 
-The ids are `inventory`, `aptitudes`, `antique_atlas` and `confluence`.
+The ids are `inventory`, `travelersbackpack`, `confluence`, `antique_atlas`, `aptitudes`, `parcool` and
+`confluence_soulcerer` (that is the default order).
 
 ## Closing menus
 

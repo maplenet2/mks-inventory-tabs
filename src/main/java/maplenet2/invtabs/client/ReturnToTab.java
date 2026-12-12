@@ -66,6 +66,11 @@ public final class ReturnToTab {
         fallbackTicks = fallbackIfNothingOpens ? WAIT_TICKS : 0;
     }
 
+    /** A tab ran its action and its screen hasn't opened yet (e.g. a menu the server opens). */
+    static boolean awaitingScreen() {
+        return expected != null && target == null;
+    }
+
     public static void disarm() {
         expected = null;
         returnTab = null;
@@ -84,6 +89,9 @@ public final class ReturnToTab {
             } else {
                 disarm();
             }
+        } else if (target != null && newScreen != target && TabRegistry.tabFor(newScreen) == expected) {
+            // The menu opened another screen of the same tab (ParCool: skill tree -> settings): follow it.
+            target = newScreen;
         } else if (newScreen != target) {
             disarm();
         }

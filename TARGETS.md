@@ -11,6 +11,9 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 | `antique_atlas` | antique_atlas | 2.1.1+1.21-neoforge | `keybind` `key.antique_atlas.open` | `folk.sisby.antique_atlas.gui.AtlasScreen` | done (phase 1) |
 | `confluence` | confluence | 1.2.13 | `widget` sprite `confluence:widget/extra_inventory_button` | `org.confluence.mod.client.gui.container.ExtraInventoryScreen` | done (phase 2) |
 | `aptitudes` | justlevelingfork | 1.2.9 | `screen` + DrawTabs mixin (gated 1.2.9) | `com.seniors.justlevelingfork.client.screen.JustLevelingScreen` | done (phase 3), user-tested |
+| `travelersbackpack` | travelersbackpack | 10.1.42 | `keybind` `key.travelersbackpack.inventory` + `available_when` `AttachmentUtils.isWearingBackpack` | `com.tiviacz.travelersbackpack.client.screens.AbstractBackpackScreen` | done (phase 5), user-tested |
+| `parcool` | parcool | 4.0.2.0 | `static_method` `GuiHelper.openSkillTreeGui(player)` | `com.alrex.parcool.client.gui.screen.ParCoolTabletScreen` | done (phase 5), user-tested |
+| `confluence_soulcerer` | confluence | 1.2.13 | `keybind` `key.confluence.soulcerer.overview` | `org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen` (frame `none`) | done (phase 5), user-tested |
 
 ---
 
@@ -74,6 +77,49 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 
 ---
 
+## Traveler's Backpack 10.1.42
+- **Source:** no `_reference` clone; checked the installed jar with `javap -p -c`.
+- **How it opens:** `ModClientEventHandler.OPEN_BACKPACK = new KeyMapping("key.travelersbackpack.inventory", 66 /*B*/, ...)`.
+  `NeoForgeClientEventHandler.clientTickEvent` (`ClientTickEvent.Pre`): if `AttachmentUtils.isWearingBackpack(player)`,
+  `OPEN_BACKPACK.consumeClick()` sends `ServerboundActionTagPacket` and the server opens the backpack menu. No
+  screen check, but the tab closes the current screen first anyway (keybind action).
+- **Worn check:** `public static boolean AttachmentUtils.isWearingBackpack(Player)`. The mod calls it on the client
+  itself, so the worn state is synced. Used as the tab's `available_when` (greyed out or hidden while no backpack is
+  worn; user decision 2026-12-12, greyed out by default).
+- **Screens:** `BackpackScreen` and `BackpackSettingsScreen`, both `AbstractBackpackScreen` → `AbstractContainerScreen`,
+  so `close_to: auto` = Esc to the game. A backpack opened from the hand or a placed block also shows the bar with
+  this tab selected.
+- **No flash:** the tab uses `"close_screen": false`, so the current screen stays until the server opens the backpack.
+- **Not touched:** its worn-backpack icon on the inventory (`showBackpackIconInInventory = true` in the pack's
+  `travelersbackpack-client.toml`) is a different feature (`renderBackpackIcon` / `hideBackpackIcon`).
+- **Icon:** item `travelersbackpack:standard`.
+
+## ParCool! 4.0.2.0
+- **Source:** no `_reference` clone; checked the installed jar with `javap -p -c`.
+- **How it opens:** key `key.parcool.open_setting_skilltree`, but ParCool reads it through its own
+  `ParCoolKeyBinds.Input.state().isJustPressed()` in `InputHandler.onTick` (`ClientTickEvent.Pre`), not through
+  `consumeClick`, so the `keybind` action can't press it. The handler calls `GuiHelper.openSkillTreeGui(Player)` when
+  the server config `enable_skill_tree_ui` is true (it is in the pack), else `GuiHelper.openSettingGui(Player)`.
+  Both are `public static`, so the tab uses the new `static_method` action on `openSkillTreeGui`.
+- **Screens:** `ParCoolSkillTreeScreen`, `ParCoolSettingScreen` and `ParCoolGuideScreen` all extend
+  `ParCoolTabletScreen` (a plain `Screen`), so `screens` names the base class. `init()` centres a 256×160 tablet
+  (`(width - 256) / 2`, `(height - 160) / 2`), so `frame` is fixed 256×160. Fullscreen mode (`public boolean
+  isFullscreen()`) fills the window: `skip_if: isFullscreen`. Full-screen → `close_to: auto` = back to the previous tab.
+  Moving between its own screens (skill tree ↔ settings) keeps the return target (`ReturnToTab` follows a new screen of
+  the same tab).
+- **Icon:** item `parcool:parcool_guide` (user decision 2026-12-12). The Climb Up skill icon was tried first
+  (`textures/parcool_actions/climb_up.png`, white figure on transparent, then on a white square) and rejected.
+
+## Confluence Soulcerer Overview (Confluence 1.2.13)
+- **Source:** `_reference\confluence` is 1.3.0 (screen in `client.gui.container`); in the 1.2.13 jar it is
+  `org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen`, public no-arg constructor.
+- **How it opens:** `ClientSoulHandler` loops `ModKeyBindings.SOUL_OVERVIEW.get().consumeClick()` (key
+  `key.confluence.soulcerer.overview`, "Soulcerer Overview") and sets `new SoulOverviewScreen()`. The `keybind` action
+  is used rather than `screen`, so Confluence's own checks (soul skills enabled) still apply.
+- **Layout:** widgets are placed from the window edges (`width`, `height`) and it has its own navigation tabs, so it
+  fills the window: `frame: none` (no bar on it). Non-container → Esc returns to the previous tab.
+- **Icon:** item `confluence:soulcerer_emblem`. Title reuses Confluence's key name `key.confluence.soulcerer.overview`.
+
 ## Adding a new mod (checklist)
 1. **Version:** search `tools\modlist.txt` for the mod id. Note the exact version, and whether it's client (C) or both (CS).
 2. **Source:** use `_reference\<mod>` if its version matches. If it doesn't, clone the matching tag, or extract the
@@ -83,6 +129,9 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
    - A button the mod adds to the inventory → `widget` (note the sprite id or message key; check whether the mod's
      own code later changes `visible` or the position).
    - A public no-arg `Screen` → `screen`.
+   - A public static "open" method the key handler calls (when the key isn't read with `consumeClick`) → `static_method`.
+   - Only usable sometimes (needs something worn or held) and the mod has a public static boolean check →
+     `available_when` (and the `whenUnavailable` config option: pass the 5th argument to `tab(...)`).
    - Anything else (it needs a server packet, an item in hand, or a key read in `InputEvent.Key`): write it down here
      and decide whether to add a new action type (for example `command`).
 4. **Find the screen class** shown while the menu is open (for `screens`), and whether it is an `AbstractContainerScreen`
@@ -92,17 +141,18 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 6. **Pick an icon** from the jar: an item id, a GUI sprite, or a texture under `assets/`. Anything at the jar root
    can't be used.
 7. Add `src/main/resources/assets/invtabs/invtabs/tabs/<id>.json` and its `invtabs.tab.<id>` lang key, plus a
-   `tab(b, id, name, replacedButton)` line in `TabsConfig` with `invtabs.configuration.tab.<id>` lang. Add a section
+   `tab(b, id, name, hideComment, unavailableWhen)` line in `TabsConfig` with `invtabs.configuration.tab.<id>` lang. Add a section
    in this file.
 8. Test with the DESIGN.md checklist items that apply. Update the Summary table.
 
-## Candidates to look at later (none checked yet)
-From `tools\modlist.txt` on 2026-12-11. Check how each one opens before adding it.
+## Candidates (checked 2026-12-12; the user chose only Traveler's Backpack for now)
+Keys checked in each jar's lang file. Not suitable: Iron's spell wheel and Traveler's Toolbelt (hold-to-use radials),
+Spice of Life: Carrot Edition (food book needs the item), Waystones (needs a waystone), MineColonies (block menus),
+TACZ (needs a gun).
 | Mod id | Version | Why it might fit |
 | --- | --- | --- |
-| travelersbackpack | 10.1.42 | Opening the worn backpack is likely bound to a key |
-| curios | 9.6.1+1.21.1 | Adds its own button to the inventory (`widget`) |
-| accessories | 1.1.0-beta.54+1.21.1 | Adds its own button/screen next to the inventory |
-| immersive_worldmap | 0.2.0 | A world map; check whether it has a key or a screen |
-| irons_spellbooks | 1.21.1-3.16.4 | Check for a spellbook/inscription screen that opens without a block |
-| patchouli | 1.21.1-93 | Guide books need the item; probably a `command`- or item-based action |
+| minecraft | 1.21.1 | Advancements: `keybind key.advancements`, frame 252×140 (proven by the dev test pack) |
+| curios | 9.6.1+1.21.1 | Key `key.curios.open.desc` and its own inventory button (`widget`, hide it) |
+| accessories | 1.1.0-beta.54+1.21.1 | Key `accessories.key.open_accessories_screen` and its own inventory button |
+| immersive_worldmap | 0.2.0 | Key `key.immersive_worldmap.open_lod_viewer`; overlaps Antique Atlas |
+| emotecraft | 2.4.12 | Key `key.emotecraft.fastchoose` opens a full-screen emote wheel; may feel odd as a tab |

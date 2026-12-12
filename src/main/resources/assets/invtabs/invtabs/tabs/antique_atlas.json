@@ -3,7 +3,7 @@
   "requires_mod": "antique_atlas",
   "title": "invtabs.tab.antique_atlas",
   "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 },
-  "order": 20,
+  "order": 30,
   "open": { "type": "keybind", "key": "key.antique_atlas.open" },
   "screens": ["folk.sisby.antique_atlas.gui.AtlasScreen"],
   "frame": { "methods": ["getGuiX", "getGuiY", "getWidth", "getHeight"] }

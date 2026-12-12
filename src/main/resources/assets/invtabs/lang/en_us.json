@@ -1,6 +1,9 @@
 {
   "invtabs.tab.antique_atlas": "Antique Atlas",
   "invtabs.tab.confluence": "Confluence",
+  "invtabs.tab.parcool": "ParCool Skill Tree",
+  "invtabs.tab.travelersbackpack": "Traveler's Backpack",
+  "invtabs.tab.travelersbackpack.unavailable": "Equip a backpack on your back to use this tab",
   "invtabs.configuration.title": "Inventory Tabs",
   "invtabs.configuration.enabled": "Show tab bar",
   "invtabs.configuration.enabled.tooltip": "Show the tab bar at all.",
@@ -16,8 +19,15 @@
   "invtabs.configuration.tab.aptitudes": "Aptitudes (Just Leveling)",
   "invtabs.configuration.tab.antique_atlas": "Antique Atlas",
   "invtabs.configuration.tab.confluence": "Confluence",
+  "invtabs.configuration.tab.confluence_soulcerer": "Soulcerer Overview (Confluence)",
+  "invtabs.configuration.tab.parcool": "ParCool Skill Tree",
+  "invtabs.configuration.tab.travelersbackpack": "Traveler's Backpack",
   "invtabs.configuration.showTab": "Show tab",
   "invtabs.configuration.showTab.tooltip": "Show this mod's tab above the inventory.",
   "invtabs.configuration.hideOriginalButton": "Hide original button",
-  "invtabs.configuration.hideOriginalButton.tooltip": "Hide the mod's own button or tabs that this tab replaces."
+  "invtabs.configuration.hideOriginalButton.tooltip": "Hide the mod's own button or tabs that this tab replaces.",
+  "invtabs.configuration.whenUnavailable": "When unavailable",
+  "invtabs.configuration.whenUnavailable.tooltip": "How the tab looks while it can't be used (e.g. no backpack worn): greyed out with a hint, or hidden.",
+  "invtabs.configuration.whenUnavailable.greyed_out": "Greyed out",
+  "invtabs.configuration.whenUnavailable.hidden": "Hidden"
 }

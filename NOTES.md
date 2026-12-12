@@ -5,12 +5,12 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-3 done and user-tested (Inventory, Aptitudes, Antique Atlas, Confluence); phase 4 (scrolling, tabOrder check) done and user-tested; phase 5 (more mods) next |
+| Status | phases 1-5 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview); not installed in the instance yet |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
 | Installed in | nowhere yet |
-| Targets | Minecraft/NeoForge only (required). Optional, detected at runtime: antique_atlas 2.1.1+1.21-neoforge, confluence 1.2.13, justlevelingfork 1.2.9 (exact version gate for its mixin) |
+| Targets | Minecraft/NeoForge only (required). Optional, detected at runtime: travelersbackpack 10.1.42, parcool 4.0.2.0, antique_atlas 2.1.1+1.21-neoforge, confluence 1.2.13, justlevelingfork 1.2.9 (exact version gate for its mixin) |
 
 ## Problem
 Many mods open their menu with their own keybind or a stray button: Antique Atlas uses M, Confluence puts a small
@@ -43,7 +43,8 @@ opened from.
 - `compat/JustLevelingGate.java` - exact JL 1.2.9 version gate; `compat/JustLevelingCompat.java` - hide JL tabs?
 - `mixin/InvTabsMixinPlugin.java` + `mixin/compat/JustLevelingDrawTabsMixin.java` - the gated JL mixin
 - `client/WidgetCapture.java` - finds (and hides) the buttons `widget` tabs press, at screen init
-- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, aptitudes, antique_atlas, confluence)
+- `tab/StaticCall.java` - public static method by name (`static_method` action, `available_when`); `tab/TabCondition.java` - `available_when`
+- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, travelersbackpack, confluence, antique_atlas, aptitudes, parcool, confluence_soulcerer)
 - Dev test: `run\mods` holds copies from the instance (gitignored): antique-atlas + surveyor 2.1.1, Confluence 1.2.13 + curios 9.6.1 + geckolib 4.9.6,
   justlevelingfork 1.2.9 + architectury 13.0.12 + YACL 3.8.2 + cloth-config 15.0.140
 
@@ -56,6 +57,19 @@ opened from.
 - Full checklist: DESIGN.md "Test checklist".
 
 ## Decisions
+- 2026-12-12 (user): phase 5 tabs are Traveler's Backpack, ParCool Skill Tree (Climb Up icon) and Confluence's
+  Soulcerer Overview (Soulcerer Emblem icon). Suggested but not wanted for now: Advancements, Curios, Accessories,
+  Immersive World Map, Emotecraft (TARGETS.md "Candidates").
+- 2026-12-12 (user): tabs that are only sometimes usable (Traveler's Backpack without a worn backpack) are **greyed out
+  by default** with a hint tooltip; per tab `whenUnavailable = HIDDEN` hides them instead.
+- 2026-12-12 (user): default order Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool,
+  Soulcerer Overview (set in the tab files' `order`, not in `tabOrder`).
+- 2026-12-12 (user): the ParCool tab icon is the ParCool Guide item (the Climb Up skill icon was tried and rejected).
+- 2026-12-12 (user): switching to and from Traveler's Backpack must not flash the world: `close_screen: false` on its
+  keybind; Confluence gets `press_anywhere` so other tabs → Confluence skip the inventory. Tab tooltips must draw over
+  the tab icons (z+500).
+- Phase 5: ParCool reads its key with its own input tracker, so it gets the new `static_method` action
+  (`GuiHelper.openSkillTreeGui`). The Soulcerer Overview fills the window, so `frame: none` (no bar on it).
 - 2026-12-12 (user, after phase 3 test): switching tabs must **keep the cursor where it is**. Vanilla recentres it
   whenever the game passes through "no screen" (grabMouse/releaseMouse); `MouseHandlerMixin` skips the grab only
   while `CursorKeeper` holds (one tab switch, at most 10 ticks, then the grab is done if no screen opened).
@@ -113,7 +127,10 @@ Phases (one or more sessions each; build and test after each):
    scrolling, selected tab scrolled into view per screen, sprite columns by position, unknown `tabOrder` ids logged.
    Dev test pack `run\resourcepacks\invtabs-test` (Advancements + 5 fillers = 10 tabs). User-tested: arrows, wheel,
    scroll-into-view work; placement OK. Not tried: carried item on bar clicks, tabOrder typo line.**
-5. **More mods:** through the TARGETS.md checklist.
+5. **More mods:** through the TARGETS.md checklist. **Built 2026-12-12: Traveler's Backpack (`keybind` + `available_when`),
+   ParCool (`static_method`), Soulcerer Overview (`keybind`, `frame: none`). Dev client: 7 tabs active, no errors.
+   User checked the first run ("looks good") and the new order; then asked for the ParCool Guide icon, no flash on the
+   Traveler's Backpack tab, and tooltips over icons: done and user-tested.**
 
 Open questions:
 - Player-head icon: uses `ResolvableProfile(player.getGameProfile())` on a player head stack. Check in game that the
@@ -129,6 +146,16 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 5 follow-ups from the user: ParCool icon → `parcool:parcool_guide`; keybind `close_screen: false`
+  (Traveler's Backpack, no world flash during the server round trip); widget `press_anywhere` (Confluence, verified
+  its button only sends `OpenMenuPacketC2S`); cursor hold continues while `ReturnToTab.awaitingScreen()`; tooltip z+500
+  (item icons drew over it on non-container screens). User-tested: guide icon, no flash, tooltip in front. Committed.
+- 2026-12-12: phase 4 committed (258d005). Phase 5: researched the candidates in the modlist (keys from each jar's
+  lang file); the user chose Traveler's Backpack plus ParCool and Soulcerer Overview. Added `StaticCall`, the
+  `static_method` action, `available_when` (`TabCondition`, per-tick cache, fail-open), greyed/hidden display with
+  `[tabs.<id>] whenUnavailable`, frame `none` and `skip_if`, icon `tint`/`background`, ReturnToTab following a new
+  screen of the same tab. All three jars checked with javap (TB 10.1.42, ParCool 4.0.2.0, Confluence 1.2.13). Dev
+  `run\mods` gained ParCool and Traveler's Backpack; the test-tab pack is off in `run\options.txt`.
 - 2026-12-12: phase 3 committed (9d98fdc). Phase 4: scrolling in `TabBar` (arrows = vanilla `recipe_book/page_*`
   sprites, `MouseScrolled.Pre`, scroll kept per session and clamped, selected tab scrolled into view on each new screen),
   clicks anywhere on a bar with arrows are consumed, sprite column by position (corner sprites only flush with the

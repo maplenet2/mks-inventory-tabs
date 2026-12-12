@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param screens fully qualified class names; while one of them (or a subclass) is open, this tab is selected
  * @param frame   panel bounds for non-container screens; null means a centred 176x166 panel
+ * @param availableWhen when the tab can be used; null means always
  */
 public record TabDefinition(
         String id,
@@ -25,7 +26,8 @@ public record TabDefinition(
         OpenAction action,
         List<String> screens,
         CloseTo closeTo,
-        @Nullable Frame frame) {
+        @Nullable Frame frame,
+        @Nullable TabCondition availableWhen) {
 
     public static final String INVENTORY_ID = "inventory";
 
@@ -40,7 +42,8 @@ public record TabDefinition(
                 OpenAction.parse(GsonHelper.getAsJsonObject(json, "open")),
                 stringList(json, "screens"),
                 CloseTo.parse(GsonHelper.getAsString(json, "close_to", "auto")),
-                json.has("frame") ? Frame.parse(GsonHelper.getAsJsonObject(json, "frame")) : null);
+                json.has("frame") ? Frame.parse(json.get("frame")) : null,
+                json.has("available_when") ? TabCondition.parse(GsonHelper.getAsJsonObject(json, "available_when")) : null);
     }
 
     /** Accepts a single string or an array of strings; missing means empty. */

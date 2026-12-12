@@ -31,6 +31,8 @@ public final class WidgetCapture {
     private static final Map<String, AbstractButton> found = new HashMap<>();
     /** Widget tabs whose button belongs on the scanned screen (found or not). */
     private static final Set<String> hosted = new HashSet<>();
+    /** The button each widget tab found last, on any screen; kept across screens for {@code press_anywhere}. */
+    private static final Map<String, AbstractButton> last = new HashMap<>();
 
     static void onInitPost(ScreenEvent.Init.Post e) {
         Screen screen = e.getScreen();
@@ -46,6 +48,7 @@ public final class WidgetCapture {
             for (GuiEventListener listener : e.getListenersList()) {
                 if (listener instanceof AbstractButton button && widget.matches(button)) {
                     found.put(tab.id(), button);
+                    last.put(tab.id(), button);
                     if (TabsConfig.hideOriginalButton(tab.id(), widget.hideOriginal())) toRemove.add(button);
                     break;
                 }
@@ -59,6 +62,12 @@ public final class WidgetCapture {
     @Nullable
     public static AbstractButton find(@Nullable Screen screen, TabDefinition tab) {
         return screen != null && scanned.get() == screen ? found.get(tab.id()) : null;
+    }
+
+    /** The button this tab found last on any screen, or null if none has been seen yet. */
+    @Nullable
+    public static AbstractButton lastFound(TabDefinition tab) {
+        return last.get(tab.id());
     }
 
     /**

@@ -3,7 +3,7 @@
   "requires_mod": "justlevelingfork",
   "title": "screen.aptitude.title",
   "icon": { "item": "justlevelingfork:leveling_book" },
-  "order": 10,
+  "order": 40,
   "open": { "type": "screen", "class": "com.seniors.justlevelingfork.client.screen.JustLevelingScreen" },
   "screens": ["com.seniors.justlevelingfork.client.screen.JustLevelingScreen"],
   "close_to": "mod",

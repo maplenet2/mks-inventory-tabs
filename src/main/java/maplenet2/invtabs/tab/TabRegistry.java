@@ -40,7 +40,7 @@ public final class TabRegistry {
 
     /** Screen class -> its tab, or a NONE marker. Cleared on rebuild. */
     private static final Map<Class<?>, TabDefinition> byScreenClass = new IdentityHashMap<>();
-    private static final TabDefinition NONE = new TabDefinition("<none>", List.of(), null, null, 0, null, List.of(), CloseTo.MOD, null);
+    private static final TabDefinition NONE = new TabDefinition("<none>", List.of(), null, null, 0, null, List.of(), CloseTo.MOD, null, null);
 
     public static void markDirty() {
         dirty = true;
@@ -98,6 +98,7 @@ public final class TabRegistry {
             String missing = tab.requiredMods().stream().filter(m -> !ModList.get().isLoaded(m)).findFirst().orElse(null);
             String reason = missing != null ? "mod " + missing + " not loaded"
                     : !TabsConfig.showTab(tab.id()) ? "turned off in config"
+                    : tab.availableWhen() != null && tab.availableWhen().problem() != null ? tab.availableWhen().problem()
                     : tab.action().unavailableReason(mc);
             if (reason == null) kept.add(tab);
             else skipped.put(tab.id(), reason);

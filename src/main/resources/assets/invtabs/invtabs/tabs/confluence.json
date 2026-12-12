@@ -3,7 +3,7 @@
   "requires_mod": "confluence",
   "title": "invtabs.tab.confluence",
   "icon": { "sprite": "confluence:widget/extra_inventory_button" },
-  "order": 30,
-  "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true },
+  "order": 20,
+  "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true, "press_anywhere": true },
   "screens": ["org.confluence.mod.client.gui.container.ExtraInventoryScreen"]
 }
