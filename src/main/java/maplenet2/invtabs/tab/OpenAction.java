@@ -1,14 +1,26 @@
 package maplenet2.invtabs.tab;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import maplenet2.invtabs.InventoryTabs;
 import maplenet2.invtabs.client.ReturnToInventory;
 import maplenet2.invtabs.client.Screens;
+import maplenet2.invtabs.client.WidgetCapture;
+import maplenet2.invtabs.mixin.ImageButtonAccessor;
 import maplenet2.invtabs.mixin.KeyMappingAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
+import org.jetbrains.annotations.Nullable;
 
 /** How a tab opens its menu. None of these compile against the target mod. */
 public sealed interface OpenAction {
@@ -25,8 +37,87 @@ public sealed interface OpenAction {
         return switch (type) {
             case "inventory" -> new Inventory();
             case "keybind" -> new Keybind(GsonHelper.getAsString(json, "key"));
-            default -> throw new JsonParseException("unknown open type '" + type + "' (known: inventory, keybind)");
+            case "widget" -> Widget.parse(json);
+            default -> throw new JsonParseException("unknown open type '" + type + "' (known: inventory, keybind, widget)");
         };
+    }
+
+    /**
+     * Presses the button another mod adds to a screen (by default the inventory), found by its sprite or its message's
+     * translation key. {@link WidgetCapture} finds the button when the screen initialises and can hide the original.
+     * From a screen that doesn't have the button, the inventory is opened first and the button pressed there.
+     */
+    final class Widget implements OpenAction {
+        private static final String INVENTORY_SCREEN = InventoryScreen.class.getName();
+
+        @Nullable private final ResourceLocation sprite;
+        @Nullable private final String message;
+        private final boolean hideOriginal;
+        /** Class names of the screens the button lives on. */
+        private final List<String> on;
+        private boolean warned;
+
+        private Widget(@Nullable ResourceLocation sprite, @Nullable String message, boolean hideOriginal, List<String> on) {
+            this.sprite = sprite;
+            this.message = message;
+            this.hideOriginal = hideOriginal;
+            this.on = on;
+        }
+
+        static Widget parse(JsonObject json) {
+            String sprite = GsonHelper.getAsString(json, "sprite", null);
+            String message = GsonHelper.getAsString(json, "message", null);
+            if (sprite == null && message == null) throw new JsonParseException("widget needs 'sprite' or 'message'");
+            List<String> on = new ArrayList<>();
+            if (json.has("on")) {
+                var array = GsonHelper.getAsJsonArray(json, "on");
+                for (int i = 0; i < array.size(); i++) on.add(GsonHelper.convertToString(array.get(i), "on[" + i + "]"));
+            } else {
+                on.add(INVENTORY_SCREEN);
+            }
+            return new Widget(sprite == null ? null : ResourceLocation.parse(sprite), message,
+                    GsonHelper.getAsBoolean(json, "hide_original", true), List.copyOf(on));
+        }
+
+        public boolean hideOriginal() {
+            return hideOriginal;
+        }
+
+        /** True if {@code screen} (or a superclass) is one of the screens the button lives on. */
+        public boolean hostedBy(Screen screen) {
+            for (Class<?> c = screen.getClass(); c != null && c != Screen.class; c = c.getSuperclass()) {
+                if (on.contains(c.getName())) return true;
+            }
+            return false;
+        }
+
+        public boolean matches(AbstractButton button) {
+            if (sprite != null && button instanceof ImageButton image
+                    && sprite.equals(((ImageButtonAccessor) image).invtabs$getSprites().enabled())) {
+                return true;
+            }
+            return message != null && button.getMessage().getContents() instanceof TranslatableContents t && message.equals(t.getKey());
+        }
+
+        @Override
+        public void run(Minecraft mc, TabDefinition tab) {
+            AbstractButton button = WidgetCapture.find(mc.screen, tab);
+            if (button == null && on.contains(INVENTORY_SCREEN) && !(mc.screen instanceof InventoryScreen)) {
+                ReturnToInventory.disarm();
+                Screens.openInventory(mc); // initialises the inventory, which captures the button
+                button = WidgetCapture.find(mc.screen, tab);
+            }
+            if (button == null) {
+                if (!warned) {
+                    warned = true;
+                    InventoryTabs.LOGGER.warn("[Inventory Tabs] tab '{}': its button ({}) is not on this screen", tab.id(),
+                            sprite != null ? sprite : message);
+                }
+                return;
+            }
+            ReturnToInventory.expect(tab, false);
+            button.onPress();
+        }
     }
 
     /** The built-in Inventory tab. */

@@ -20,14 +20,14 @@ Resource packs (and KubeJS client assets) can add tabs, or replace a built-in on
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `id` | string | Unique id, used in config (`disabledTabs`, `tabOrder`). Defaults to the file name. |
+| `id` | string | Unique id, used in config (`[tabs.<id>]`, `tabOrder`). Defaults to the file name. |
 | `requires_mod` | string or list | The tab exists only if all these mod ids are loaded. Omit for always-on tabs. |
 | `title` | string | Translation key for the tooltip. Default `invtabs.tab.<id>`, from our lang file. |
 | `icon` | object | Exactly one of `{"item": "ns:id"}`, `{"sprite": "ns:path"}` (GUI atlas sprite) or `{"texture": "ns:path.png", "size": 16}`. A built-in `{"player_head": true}` for the Inventory tab. |
 | `order` | int | Default position (default 1000); lower comes first. `tabOrder` in config overrides it. |
 | `open` | object | How to open the menu; see "Open actions". |
 | `screens` | list of class names | While one of these screens is open, this tab is the selected one and the bar is drawn on it. Matched with `isInstance` on the class and its superclasses, looked up by name (never loaded eagerly). |
-| `return_to_inventory` | bool | Default `true`. Closing a screen this tab opened goes back to the inventory. Ignored when the global config is off. |
+| `close_to` | `auto` \| `game` \| `inventory` \| `mod` | Where closing the tab's screen leads; see "Closing". Default `auto`: `game` for inventory-like (container) screens, `inventory` for full-screen menus. |
 | `frame` | `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Container screens use their real `leftPos/topPos/imageWidth`. |
 
 Built-in files (phase order):
@@ -55,10 +55,10 @@ Built-in files (phase order):
 { "id": "confluence", "requires_mod": "confluence", "title": "invtabs.tab.confluence",
   "icon": { "sprite": "confluence:widget/extra_inventory_button" }, "order": 30,
   "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true },
-  "screens": ["org.confluence.mod.client.gui.container.ExtraInventoryScreen"],
-  "return_to_inventory": false }
+  "screens": ["org.confluence.mod.client.gui.container.ExtraInventoryScreen"] }
 ```
-(Confluence's `ExtraInventoryScreen.onClose()` already reopens the inventory, so our return logic stays out of its way.)
+(Confluence's screen is a container screen, so `close_to: auto` means GAME. Esc closes to the game even though
+Confluence's own `onClose()` would reopen the inventory.)
 
 The Inventory tab is always first. It cannot be disabled, but the whole mod can (`enabled = false`).
 
@@ -80,18 +80,23 @@ Limitation: mods that react in `InputEvent.Key` or poll `isDown()` instead of us
 `screen` or `widget` action. TARGETS.md records which kind each target is.
 
 ### `widget` - press the button the mod already adds
-1. `ScreenEvent.Init.Post` at `EventPriority.LOWEST` (after the target mod's own listener), only on screens where
-   that mod adds the button (`InventoryScreen`, and `CreativeModeInventoryScreen` if creative is enabled).
-2. Scan `event.getListenersList()` for an `ImageButton` whose `((ImageButtonAccessor) b).invtabs$getSprites().enabled()`
-   equals `sprite`. An optional matcher `"message": "<translation key>"` checks a plain button's
-   `getMessage().getContents()`.
-3. Remember the button in a `WeakHashMap<Screen, Map<tabId, AbstractButton>>`. If `hide_original` and
-   `hideReplacedButtons`, call `event.removeListener(button)`. It then stops rendering and taking clicks, and the
-   target mod's later `visible`/`setPosition` changes do nothing. (Confluence's `InventoryScreenMixin` changes both
-   when the recipe book toggles.)
+JSON: `{ "type": "widget", "sprite": "ns:path" | "message": "<translation key>", "hide_original": true, "on": [screen class names] }`.
+`on` lists the screens the button lives on; the default is `InventoryScreen`.
+1. `WidgetCapture.onInitPost`: `ScreenEvent.Init.Post` at `EventPriority.LOWEST`, after the target mod's own listener.
+   It runs on every (re)init of a screen that shows our bar. Screens without a bar (the creative inventory) keep their
+   buttons.
+2. For each widget tab hosted by this screen, scan `event.getListenersList()` for an `AbstractButton` that matches:
+   - an `ImageButton` whose `((ImageButtonAccessor) b).invtabs$getSprites().enabled()` equals `sprite`, or
+   - a button whose `getMessage().getContents()` is `TranslatableContents` with key `message`.
+3. Keep the button (only for the current screen, through a `WeakReference`). If `hide_original` and
+   the tab's `hideOriginalButton` config (falling back to the JSON) is on, call `event.removeListener(button)` after the scan, because the list is the live `children`.
+   The button then stops rendering and taking clicks, and the target mod's later `visible`/`setPosition` changes do
+   nothing. (Confluence's `InventoryScreenMixin` changes both when the recipe book toggles.)
 4. On a tab click, call `button.onPress()`. Confluence's press handler takes care of the carried stack itself and sends
-   its own packet.
-5. If no matching button is found on this screen, the tab is hidden on this screen only.
+   its own packet. On a screen without the button (e.g. the Atlas), when `on` includes `InventoryScreen`: open the
+   inventory first, which captures the button during its init, then press it.
+5. If a hosting screen has no matching button (the mod turned it off), the tab is hidden on that screen only
+   (`WidgetCapture.visibleOn`).
 
 ### `screen` - construct the mod's screen
 `Class.forName(name, false, modClassLoader)` → `MethodHandles.publicLookup().findConstructor(cls, methodType(void.class))`,
@@ -99,14 +104,25 @@ cached once per tab. Then `mc.setScreen(handle.invoke())`. Close the current con
 only if it is a container screen, so menus stay in sync. If anything fails, log once and disable the tab for the session.
 
 ### `inventory` - the built-in Inventory tab
-If the current screen is a container screen, call `onClose()`, then `mc.setScreen(new InventoryScreen(player))`. The
-same Confluence-style carried-stack care applies: don't drop the cursor stack. Phase 1 decides whether we carry it
-over or let it return to the inventory.
+`Screens.openInventory`: if the current screen is another container screen, call `onClose()`, the Esc path. Its own
+close logic handles the cursor stack, and Confluence's reopens the inventory by itself. Then, like the vanilla
+inventory key: `player.sendOpenInventory()` when `gameMode.isServerControlledInventory()` (riding), otherwise
+`setScreen(new InventoryScreen(player))`.
 
-## Return to inventory
-- `ReturnToInventory.armed = tab` is set when a tab with `return_to_inventory` runs its action.
-- `ScreenEvent.Opening`: when the new screen matches the armed tab's `screens`, remember that screen instance.
-  When any other screen opens, disarm.
+## Closing (`close_to`, `CloseTo.java`)
+User rule (2026-12-12): a menu that looks like the inventory closes to the game, like Esc in the inventory. A
+full-screen menu goes back to the inventory. `auto` turns that into: container screen → `game`, other screen → `inventory`.
+
+| Rule | Behaviour |
+| --- | --- |
+| `game` | `ScreenEvent.KeyPressed.Pre` with Esc (and `shouldCloseOnEsc()`) on the tab's screen is cancelled. A container screen then closes with `player.closeContainer()` (the vanilla container close, skipping the mod's `onClose()` override); any other screen with `setScreen(null)`. This applies however the screen was opened. Never applied to the inventory tab itself. The inventory key (E) keeps the mod's behaviour (Confluence: back to the inventory). |
+| `inventory` | Return to inventory, below. Only when a tab opened the screen, and only if the global `returnToInventory` is on. |
+| `mod` | Nothing; the mod's own close behaviour. |
+
+### Return to inventory
+- `ReturnToInventory.expect(tab, ...)` is called when a tab runs its action.
+- `ScreenEvent.Opening`: when the new screen matches that tab's `screens` and the rule resolves to `inventory` for
+  that screen, remember the screen instance. Otherwise, and when any other screen opens, disarm.
 - `ScreenEvent.Closing` on the remembered instance sets `pending = true`.
 - `ClientTickEvent.Post`: if `pending`, `mc.screen == null` and the player is alive, `setScreen(new InventoryScreen(player))`.
   Either way, clear the state.
@@ -124,7 +140,7 @@ Coordinates follow vanilla `CreativeModeInventoryScreen.renderTabButton` / `getT
 | Selected tab | `tab_top_selected_{1..7}`, full 26×32, so it overlaps the panel by 4 px and merges with it |
 | Icon | 16×16 at `(x + 5, y + 9)` (selected) / `(x + 5, y + 10)` (unselected) |
 | Hover | the tooltip shows `title` (`guiGraphics.renderTooltip(font, text, mx, my)`) |
-| Skip the bar | when `top < 28` (no room above the panel, e.g. Atlas full-screen), or the screen is creative and `showInCreative = false` |
+| Skip the bar | when `top < 28` (no room above the panel, e.g. Atlas full-screen); the creative inventory never matches a tab, so it gets no bar (survival-only by design) |
 
 Using vanilla sprites means the pack's GUI resource pack (the dark theme in the screenshots) restyles the tabs for free.
 
@@ -165,14 +181,18 @@ Hooks (no mixins):
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `true` | Master switch. |
-| `disabledTabs` | `[]` | Tab ids to hide, e.g. `["antique_atlas"]`. |
 | `tabOrder` | `[]` | Optional explicit order of tab ids; unlisted tabs follow by `order`. |
-| `hideReplacedButtons` | `true` | Hide the original buttons of `widget` tabs (Confluence's tree). |
-| `returnToInventory` | `true` | Global switch for the per-tab `return_to_inventory`. |
-| `showInCreative` | `false` | Draw the bar on the creative inventory (it would collide with creative tabs). |
-| `absorbJustLevelingTabs` | `true` | Hide JL's tabs and show Aptitudes in our bar. |
+| `returnToInventory` | `true` | Global switch for the `inventory` close rule. |
+| `[tabs.<id>] showTab` | `true` | Per tab: show it (when its mod is installed). |
+| `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace a button (`confluence`): hide the mod's own button. |
+| `[tabs.aptitudes] ...` | | Phase 3: a per-tab switch for hiding Just Leveling's own tabs. |
 
-`ModConfigEvent.Loading/Reloading` rebuilds the tab list.
+Per-mod settings (user decision 2026-12-12) instead of global lists. NeoForge builds the config layout when the mod
+is constructed, before tab JSON loads, so each **built-in** tab needs one `tab(b, id, name, replacedButton)` line in
+`TabsConfig`. Tabs added by resource packs have no section; their JSON (`hide_original`) decides.
+Creative mode is out of scope (user, 2026-12-12): the mod is for survival, so there is no `showInCreative`.
+
+`ModConfigEvent.Loading/Reloading` rebuilds the tab list. `hideOriginalButton` applies at the next inventory init.
 
 ## Code layout (planned)
 ```
@@ -207,7 +227,8 @@ It is logged after the first resource load. It lists the tabs that survived the 
 5. Click Aptitudes: the JL screen opens with our bar. The Inventory tab goes back.
 6. Toggle the recipe book: the bar follows the panel.
 7. Add test tabs until there are more than 6 (copy JSON with fake ids, no `requires_mod`): the arrows and mouse wheel scroll, and the selected tab stays visible.
-8. `disabledTabs = ["antique_atlas"]`: the Atlas tab disappears without a restart (config reload).
-9. Creative mode: no bar by default. Confluence's tree is still hidden or shown as configured.
+8. `[tabs.antique_atlas] showTab = false`: the Atlas tab disappears without a restart (config reload).
+8b. Esc on Confluence's screen closes to the game; Esc on the Atlas map (opened from a tab) returns to the inventory.
+9. Creative mode (out of scope): no bar, and Confluence's tree stays visible there.
 10. GUI scale 1-4 and a small window: no overlap with JEI's side panels.
 11. Dedicated server: the jar on the server does nothing and doesn't crash (`dist = CLIENT`).

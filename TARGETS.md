@@ -7,9 +7,9 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 ## Summary
 | Tab id | Mod id | Installed (2026-12-11) | Action | Active screen class | Status |
 | --- | --- | --- | --- | --- | --- |
-| `inventory` | minecraft | 1.21.1 | `inventory` | `net.minecraft.client.gui.screens.inventory.InventoryScreen` | planned (phase 1) |
-| `antique_atlas` | antique_atlas | 2.1.1+1.21-neoforge | `keybind` `key.antique_atlas.open` | `folk.sisby.antique_atlas.gui.AtlasScreen` | planned (phase 1) |
-| `confluence` | confluence | 1.2.13 | `widget` sprite `confluence:widget/extra_inventory_button` | `org.confluence.mod.client.gui.container.ExtraInventoryScreen` | planned (phase 2) |
+| `inventory` | minecraft | 1.21.1 | `inventory` | `net.minecraft.client.gui.screens.inventory.InventoryScreen` | done (phase 1) |
+| `antique_atlas` | antique_atlas | 2.1.1+1.21-neoforge | `keybind` `key.antique_atlas.open` | `folk.sisby.antique_atlas.gui.AtlasScreen` | done (phase 1) |
+| `confluence` | confluence | 1.2.13 | `widget` sprite `confluence:widget/extra_inventory_button` | `org.confluence.mod.client.gui.container.ExtraInventoryScreen` | done (phase 2) |
 | `aptitudes` | justlevelingfork | 1.2.9 | `screen` + DrawTabs mixin (gated 1.2.9) | `com.seniors.justlevelingfork.client.screen.JustLevelingScreen` | planned (phase 3) |
 
 ---
@@ -42,8 +42,11 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 - **Quirk:** `InventoryScreenMixin` keeps the button in `confluence$extraButton` and sets `visible = !recipeBookVisible`
   and its x on `init` and on recipe-book toggle. Setting `visible = false` would not last, so we
   `removeListener` it instead.
-- **Closing:** `ExtraInventoryScreen.onClose()` already opens `new InventoryScreen(player)` and sends Curios'
-  `CPacketOpenVanilla(stack)`, so the tab uses `return_to_inventory: false`.
+- **Closing:** `ExtraInventoryScreen.onClose()` opens `new InventoryScreen(player)` and sends Curios'
+  `CPacketOpenVanilla(stack)`. It doesn't override `keyPressed`, so Esc reaches that `onClose()`. The user wants Esc
+  to close to the game, as in the inventory. `close_to: auto` resolves to GAME for this container screen, and our
+  `ScreenEvent.KeyPressed.Pre` handler calls `player.closeContainer()` instead. E (the inventory key) keeps
+  Confluence's own behaviour: back to the inventory.
 - **Config of its own:** `extraInventoryButtonOffsetX/Y` in Confluence's client config. The button moves, but its
   sprite stays the same, so our matcher still finds it.
 - **Icon:** the GUI sprite `confluence:widget/extra_inventory_button` (the tree). The mod logo `1.2.0.png` sits at the
@@ -78,10 +81,13 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
      and decide whether to add a new action type (for example `command`).
 4. **Find the screen class** shown while the menu is open (for `screens`), and whether it is an `AbstractContainerScreen`
    (if not, note its panel size for `frame`).
-5. **Check what happens on close:** does it already return to the inventory? Then set `return_to_inventory: false`.
+5. **Check what happens on close.** The default `close_to: auto` gives Esc → game for inventory-like (container)
+   screens and → inventory for full-screen menus. Set `game`, `inventory` or `mod` only if that's wrong for this mod.
 6. **Pick an icon** from the jar: an item id, a GUI sprite, or a texture under `assets/`. Anything at the jar root
    can't be used.
-7. Add `src/main/resources/assets/invtabs/invtabs/tabs/<id>.json`, plus a lang key if needed, and a section in this file.
+7. Add `src/main/resources/assets/invtabs/invtabs/tabs/<id>.json` and its `invtabs.tab.<id>` lang key, plus a
+   `tab(b, id, name, replacedButton)` line in `TabsConfig` with `invtabs.configuration.tab.<id>` lang. Add a section
+   in this file.
 8. Test with the DESIGN.md checklist items that apply. Update the Summary table.
 
 ## Candidates to look at later (none checked yet)

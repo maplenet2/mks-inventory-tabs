@@ -1,6 +1,7 @@
 package maplenet2.invtabs.client;
 
 import maplenet2.invtabs.config.TabsConfig;
+import maplenet2.invtabs.tab.CloseTo;
 import maplenet2.invtabs.tab.TabDefinition;
 import maplenet2.invtabs.tab.TabRegistry;
 import net.minecraft.client.Minecraft;
@@ -11,7 +12,8 @@ import net.minecraft.client.gui.screens.Screen;
  * <ul>
  * <li>If nothing opened within a few ticks (the mod refused, e.g. Antique Atlas with requireItem and no atlas),
  * reopen the inventory so the click isn't a silent "close".</li>
- * <li>If the tab wants it, closing the screen it opened goes back to the inventory.</li>
+ * <li>If the tab's close rule resolves to {@link CloseTo#INVENTORY} for the screen that opened (full-screen menus),
+ * closing that screen goes back to the inventory.</li>
  * </ul>
  * NeoForge order matters here: {@code ScreenEvent.Opening} for the new screen fires <b>before</b>
  * {@code ScreenEvent.Closing} for the old one, and Opening never fires for "no screen".
@@ -20,7 +22,6 @@ public final class ReturnToInventory {
     private static final int WAIT_TICKS = 3;
 
     private static TabDefinition expected;
-    private static boolean returnOnClose;
     private static int waitTicks;
     private static Screen target;
     private static boolean pending;
@@ -28,7 +29,6 @@ public final class ReturnToInventory {
     /** Called by an action that will open its screen later (or now). */
     public static void expect(TabDefinition tab, boolean fallbackIfNothingOpens) {
         expected = tab;
-        returnOnClose = tab.returnToInventory() && TabsConfig.returnToInventory();
         waitTicks = fallbackIfNothingOpens ? WAIT_TICKS : 0;
         target = null;
         pending = false;
@@ -36,7 +36,6 @@ public final class ReturnToInventory {
 
     public static void disarm() {
         expected = null;
-        returnOnClose = false;
         waitTicks = 0;
         target = null;
         pending = false;
@@ -44,9 +43,13 @@ public final class ReturnToInventory {
 
     static void onOpening(Screen newScreen) {
         if (expected != null && target == null && TabRegistry.tabFor(newScreen) == expected) {
-            target = newScreen;
             waitTicks = 0;
-            if (!returnOnClose) disarm();
+            // Decided on the real screen: "auto" returns to the inventory only from full-screen (non-container) menus.
+            if (expected.closeTo().resolve(newScreen) == CloseTo.INVENTORY && TabsConfig.returnToInventory()) {
+                target = newScreen;
+            } else {
+                disarm();
+            }
         } else if (newScreen != target) {
             disarm();
         }

@@ -29,20 +29,30 @@ Open your inventory (E) and a row of tabs appears along the top:
 
 Edit `config/invtabs-client.toml`:
 
+Each mod has its own section. You can also change these in game: Mods → Inventory Tabs → Config.
+
 ```toml
-# hide the Antique Atlas tab
-disabledTabs = ["antique_atlas"]
-# keep Confluence's tree button as well as the tab
-hideReplacedButtons = false
-# keep Just Leveling's own tabs instead of merging them
-absorbJustLevelingTabs = false
+[tabs.antique_atlas]
+    # hide the Antique Atlas tab
+    showTab = false
+
+[tabs.confluence]
+    showTab = true
+    # keep Confluence's tree button as well as the tab
+    hideOriginalButton = false
 ```
+
+## Closing menus
+
+- Menus that look like the inventory (Confluence's) close to the game with Esc, just like the inventory does.
+- Full-screen menus opened from a tab (the Antique Atlas map) go back to the inventory with Esc. Set
+  `returnToInventory = false` to close them to the game instead.
 
 ## Checking that it works
 
-- Search `latest.log` for `[Inventory Tabs] active:`. The line lists the tabs that are active and whether Just
-  Leveling's tabs were merged.
-- In game, press E, click each tab, then press Esc. You should land back in the inventory.
+- Search `latest.log` for `[Inventory Tabs] active:`. The line lists the tabs that are active, and why any were skipped.
+- In game, press E and click each tab. Esc on the map takes you back to the inventory; Esc on Confluence's menu
+  closes it.
 
 ## Building
 

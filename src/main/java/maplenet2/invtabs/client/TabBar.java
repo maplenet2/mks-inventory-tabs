@@ -35,6 +35,8 @@ public final class TabBar {
     private static int left;
     private static int top;
     private static int firstSlot;
+    /** The screen of the last layout; only read right after layout() on the same screen. */
+    private static Screen screen;
     private static TabDefinition selected;
     private static List<TabDefinition> tabs = List.of();
 
@@ -63,6 +65,7 @@ public final class TabBar {
         }
         if (top < ABOVE) return false; // no room above the panel (e.g. Antique Atlas full-screen at a large GUI scale)
         firstSlot = reservedSlots(screen);
+        TabBar.screen = screen;
         selected = sel;
         tabs = list;
         return true;
@@ -86,9 +89,10 @@ public final class TabBar {
      * panel, so every tab stops at its edge there.
      */
     static void render(GuiGraphics g, boolean containerScreen) {
-        for (int i = 0; i < tabs.size(); i++) {
-            TabDefinition tab = tabs.get(i);
-            int slot = firstSlot + i;
+        int slot = firstSlot - 1;
+        for (TabDefinition tab : tabs) {
+            if (!shown(tab)) continue;
+            slot++;
             int x = left + slot * STEP;
             int y = top - ABOVE;
             int column = Math.min(slot, 6);
@@ -111,8 +115,17 @@ public final class TabBar {
         double dx = mouseX - (left + firstSlot * STEP);
         if (dx < 0) return null;
         int i = (int) (dx / STEP);
-        if (i >= tabs.size() || dx - i * STEP >= TAB_WIDTH) return null;
-        return tabs.get(i);
+        if (dx - i * STEP >= TAB_WIDTH) return null; // the 1 px gap between tabs
+        for (TabDefinition tab : tabs) {
+            if (!shown(tab)) continue;
+            if (i-- == 0) return tab;
+        }
+        return null;
+    }
+
+    /** A tab can be missing from one screen only: a widget tab whose button this screen should have but doesn't. */
+    private static boolean shown(TabDefinition tab) {
+        return tab == selected || WidgetCapture.visibleOn(screen, tab);
     }
 
     static void renderTooltip(GuiGraphics g, Font font, int mouseX, int mouseY) {

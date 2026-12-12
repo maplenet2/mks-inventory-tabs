@@ -24,7 +24,7 @@ public record TabDefinition(
         int order,
         OpenAction action,
         List<String> screens,
-        boolean returnToInventory,
+        CloseTo closeTo,
         @Nullable Frame frame) {
 
     public static final String INVENTORY_ID = "inventory";
@@ -39,7 +39,7 @@ public record TabDefinition(
                 GsonHelper.getAsInt(json, "order", 1000),
                 OpenAction.parse(GsonHelper.getAsJsonObject(json, "open")),
                 stringList(json, "screens"),
-                GsonHelper.getAsBoolean(json, "return_to_inventory", true),
+                CloseTo.parse(GsonHelper.getAsString(json, "close_to", "auto")),
                 json.has("frame") ? Frame.parse(GsonHelper.getAsJsonObject(json, "frame")) : null);
     }
 

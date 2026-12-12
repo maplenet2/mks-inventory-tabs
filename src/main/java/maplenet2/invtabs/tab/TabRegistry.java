@@ -39,7 +39,7 @@ public final class TabRegistry {
 
     /** Screen class -> its tab, or a NONE marker. Cleared on rebuild. */
     private static final Map<Class<?>, TabDefinition> byScreenClass = new IdentityHashMap<>();
-    private static final TabDefinition NONE = new TabDefinition("<none>", List.of(), null, null, 0, null, List.of(), false, null);
+    private static final TabDefinition NONE = new TabDefinition("<none>", List.of(), null, null, 0, null, List.of(), CloseTo.MOD, null);
 
     public static void markDirty() {
         dirty = true;
@@ -83,13 +83,12 @@ public final class TabRegistry {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        List<? extends String> disabled = TabsConfig.disabledTabs();
         List<TabDefinition> kept = new ArrayList<>();
         Map<String, String> skipped = new LinkedHashMap<>();
         for (TabDefinition tab : loaded) {
             String missing = tab.requiredMods().stream().filter(m -> !ModList.get().isLoaded(m)).findFirst().orElse(null);
             String reason = missing != null ? "mod " + missing + " not loaded"
-                    : !tab.isInventory() && disabled.contains(tab.id()) ? "disabled in config"
+                    : !TabsConfig.showTab(tab.id()) ? "turned off in config"
                     : tab.action().unavailableReason(mc);
             if (reason == null) kept.add(tab);
             else skipped.put(tab.id(), reason);

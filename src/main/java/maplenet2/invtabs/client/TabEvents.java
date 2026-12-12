@@ -1,7 +1,9 @@
 package maplenet2.invtabs.client;
 
 import maplenet2.invtabs.InventoryTabs;
+import maplenet2.invtabs.tab.CloseTo;
 import maplenet2.invtabs.tab.TabDefinition;
+import maplenet2.invtabs.tab.TabRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -12,13 +14,16 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.lwjgl.glfw.GLFW;
 
 /** All game-bus listeners. Screens without a tab cost one cached class lookup per event. */
 public final class TabEvents {
     public static void register(IEventBus gameBus) {
+        gameBus.addListener(EventPriority.LOWEST, WidgetCapture::onInitPost); // after mods add their buttons
         gameBus.addListener(TabEvents::onContainerBackground);
         gameBus.addListener(TabEvents::onRenderPost);
         gameBus.addListener(EventPriority.HIGH, TabEvents::onMousePressed);
+        gameBus.addListener(TabEvents::onKeyPressed);
         gameBus.addListener(EventPriority.LOWEST, TabEvents::onOpening);
         gameBus.addListener(TabEvents::onClosing);
         gameBus.addListener(TabEvents::onClientTick);
@@ -56,6 +61,28 @@ public final class TabEvents {
             tab.action().run(mc, tab);
         } catch (RuntimeException ex) {
             InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}' failed to open", tab.id(), ex);
+        }
+    }
+
+    /**
+     * Esc on a tab's screen whose close rule is {@link CloseTo#GAME} closes to the game, like Esc in the inventory, even
+     * if the mod's own onClose() would reopen something (Confluence's extra inventory reopens the inventory).
+     * {@code player.closeContainer()} is the vanilla container close (AbstractContainerScreen.onClose without the mod's
+     * override): it sends the close packet, and the server returns a carried item as it does for any closed container.
+     */
+    private static void onKeyPressed(ScreenEvent.KeyPressed.Pre e) {
+        if (e.getKeyCode() != GLFW.GLFW_KEY_ESCAPE) return;
+        Screen screen = e.getScreen();
+        if (!screen.shouldCloseOnEsc()) return;
+        TabDefinition tab = TabRegistry.tabFor(screen);
+        if (tab == null || tab.isInventory() || tab.closeTo().resolve(screen) != CloseTo.GAME) return;
+        e.setCanceled(true);
+        ReturnToInventory.disarm();
+        Minecraft mc = Minecraft.getInstance();
+        if (screen instanceof AbstractContainerScreen<?> && mc.player != null) {
+            mc.player.closeContainer();
+        } else {
+            mc.setScreen(null);
         }
     }
 
