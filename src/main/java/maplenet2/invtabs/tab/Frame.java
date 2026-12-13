@@ -128,7 +128,7 @@ public sealed interface Frame {
                 }
                 return mh;
             } catch (ReflectiveOperationException | RuntimeException e) {
-                InventoryTabs.LOGGER.warn("[Inventory Tabs] {} has no public int methods {}; using a centred 176x166 frame ({})",
+                InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] {} has no public int methods {}; using a centred 176x166 frame ({})",
                         cls.getName(), names, e.toString());
                 return null;
             }
@@ -163,7 +163,7 @@ public sealed interface Frame {
             try {
                 return MethodHandles.publicLookup().findVirtual(cls, name, MethodType.methodType(boolean.class));
             } catch (ReflectiveOperationException | RuntimeException e) {
-                InventoryTabs.LOGGER.warn("[Inventory Tabs] {} has no public boolean {}(); frame.skip_if ignored ({})",
+                InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] {} has no public boolean {}(); frame.skip_if ignored ({})",
                         cls.getName(), name, e.toString());
                 return MISSING;
             }

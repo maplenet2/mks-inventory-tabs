@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  * so a Just Leveling update can never crash the game through this mod.
  */
 public final class InvTabsMixinPlugin implements IMixinConfigPlugin {
-    private static final Logger LOG = LoggerFactory.getLogger("Inventory Tabs");
+    private static final Logger LOG = LoggerFactory.getLogger("MKS Inventory Tabs");
     private boolean justLeveling;
 
     @Override
@@ -24,9 +24,9 @@ public final class InvTabsMixinPlugin implements IMixinConfigPlugin {
         JustLevelingGate.Result gate = JustLevelingGate.check();
         justLeveling = gate.active();
         if (justLeveling) {
-            LOG.info("[Inventory Tabs] Just Leveling mixin enabled: {}", gate.describe());
+            LOG.info("[MKS Inventory Tabs] Just Leveling mixin enabled: {}", gate.describe());
         } else if (gate.status() != JustLevelingGate.Status.NOT_INSTALLED) {
-            LOG.warn("[Inventory Tabs] Just Leveling mixin NOT applied: {}", gate.describe());
+            LOG.warn("[MKS Inventory Tabs] Just Leveling mixin NOT applied: {}", gate.describe());
         }
     }
 
@@ -39,7 +39,7 @@ public final class InvTabsMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         if (mixinClassName.contains(".compat.")) {
-            LOG.info("[Inventory Tabs] Applied {} to {}", mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1), targetClassName);
+            LOG.info("[MKS Inventory Tabs] Applied {} to {}", mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1), targetClassName);
         }
     }
 

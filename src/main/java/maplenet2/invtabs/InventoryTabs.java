@@ -19,13 +19,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Entry point for Inventory Tabs. Client only: with {@code dist = CLIENT} this class is never loaded on a dedicated
+ * Entry point for MKS Inventory Tabs. Client only: with {@code dist = CLIENT} this class is never loaded on a dedicated
  * server, so it may use client classes.
  */
 @Mod(value = InventoryTabs.MOD_ID, dist = Dist.CLIENT)
 public final class InventoryTabs {
     public static final String MOD_ID = "invtabs";
-    public static final Logger LOGGER = LoggerFactory.getLogger("Inventory Tabs");
+    public static final Logger LOGGER = LoggerFactory.getLogger("MKS Inventory Tabs");
 
     public InventoryTabs(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, TabsConfig.SPEC);
@@ -40,7 +40,7 @@ public final class InventoryTabs {
         modBus.addListener(AddPackFindersEvent.class, DarkTheme::onAddPackFinders);
 
         TabEvents.register(NeoForge.EVENT_BUS);
-        LOGGER.info("[Inventory Tabs] Loaded (client); tabs are listed after resources load.");
+        LOGGER.info("[MKS Inventory Tabs] Loaded (client); tabs are listed after resources load.");
     }
 
     private static void onConfig(ModConfig config) {

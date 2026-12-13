@@ -88,7 +88,7 @@ public final class TabRegistry {
         byScreenClass.clear();
         if (!TabsConfig.enabled()) {
             active = List.of();
-            log("[Inventory Tabs] disabled in config (enabled = false)");
+            log("[MKS Inventory Tabs] disabled in config (enabled = false)");
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -116,17 +116,17 @@ public final class TabRegistry {
         if (loaded.isEmpty()) {
             // No tab file at all, not even our own: NeoForge's first, early resource load runs before mod resources
             // are added. The full load right after finds them; nothing to report yet.
-            InventoryTabs.LOGGER.debug("[Inventory Tabs] no tab files in this resource load (early load before mod resources); waiting");
+            InventoryTabs.LOGGER.debug("[MKS Inventory Tabs] no tab files in this resource load (early load before mod resources); waiting");
             active = List.of();
             return;
         }
         if (kept.stream().noneMatch(TabDefinition::isInventory)) {
             // Without the inventory tab there is no way back; show nothing rather than a half bar.
-            InventoryTabs.LOGGER.error("[Inventory Tabs] no '{}' tab definition was loaded; the tab bar is off", TabDefinition.INVENTORY_ID);
+            InventoryTabs.LOGGER.error("[MKS Inventory Tabs] no '{}' tab definition was loaded; the tab bar is off", TabDefinition.INVENTORY_ID);
             kept.clear();
         }
         active = List.copyOf(kept);
-        log("[Inventory Tabs] active: " + active.size() + " tabs " + active.stream().map(TabDefinition::id).toList()
+        log("[MKS Inventory Tabs] active: " + active.size() + " tabs " + active.stream().map(TabDefinition::id).toList()
                 + (skipped.isEmpty() ? "" : "; skipped: " + skipped)
                 + (unknownInOrder.isEmpty() ? "" : "; tabOrder has unknown ids " + unknownInOrder)
                 + (JustLevelingCompat.describe() == null ? "" : "; JL tabs absorbed: " + JustLevelingCompat.describe()));
@@ -156,10 +156,10 @@ public final class TabRegistry {
                 try {
                     TabDefinition tab = TabDefinition.parse(e.getKey().getPath(), GsonHelper.convertToJsonObject(e.getValue(), "tab"));
                     if (byId.put(tab.id(), tab) != null) {
-                        InventoryTabs.LOGGER.warn("[Inventory Tabs] tab id '{}' defined twice; {} wins", tab.id(), e.getKey());
+                        InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] tab id '{}' defined twice; {} wins", tab.id(), e.getKey());
                     }
                 } catch (RuntimeException ex) {
-                    InventoryTabs.LOGGER.error("[Inventory Tabs] skipping tab file {}: {}", e.getKey(), ex.getMessage());
+                    InventoryTabs.LOGGER.error("[MKS Inventory Tabs] skipping tab file {}: {}", e.getKey(), ex.getMessage());
                 }
             });
             loaded = List.copyOf(byId.values());

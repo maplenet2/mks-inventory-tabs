@@ -5,3 +5,6 @@ libs/
 .idea/
 *.iml
 bin/
+
+# Built jars handed to the user
+dist/

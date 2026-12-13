@@ -60,7 +60,7 @@ public final class TabCondition {
         } catch (Throwable t) {
             if (!warned) {
                 warned = true;
-                InventoryTabs.LOGGER.warn("[Inventory Tabs] availability check {} failed; treating the tab as available", call, t);
+                InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] availability check {} failed; treating the tab as available", call, t);
             }
             lastResult = true;
         }

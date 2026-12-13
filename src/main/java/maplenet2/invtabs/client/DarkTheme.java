@@ -61,7 +61,7 @@ public final class DarkTheme {
     public static void onAddPackFinders(AddPackFindersEvent e) {
         if (e.getPackType() != PackType.CLIENT_RESOURCES) return;
         Path root = ModList.get().getModFileById(InventoryTabs.MOD_ID).getFile().findResource(PACK_FOLDER);
-        PackLocationInfo info = new PackLocationInfo(PACK_ID, Component.literal("Inventory Tabs: dark mod menus"),
+        PackLocationInfo info = new PackLocationInfo(PACK_ID, Component.literal("MKS Inventory Tabs: dark mod menus"),
                 PackSource.BUILT_IN, Optional.empty());
         Pack.ResourcesSupplier supplier = new Pack.ResourcesSupplier() {
             @Override
@@ -77,7 +77,7 @@ public final class DarkTheme {
         Pack pack = Pack.readMetaAndCreate(info, supplier, PackType.CLIENT_RESOURCES,
                 new PackSelectionConfig(true, Pack.Position.TOP, false));
         if (pack == null) {
-            InventoryTabs.LOGGER.error("[Inventory Tabs] dark menus pack at {} could not be read; dark theme unavailable", root);
+            InventoryTabs.LOGGER.error("[MKS Inventory Tabs] dark menus pack at {} could not be read; dark theme unavailable", root);
             return;
         }
         e.addRepositorySource(consumer -> consumer.accept(pack.hidden()));
@@ -91,7 +91,7 @@ public final class DarkTheme {
             case AUTO -> autoDetect();
         };
         if (active == null || active != on) {
-            InventoryTabs.LOGGER.info("[Inventory Tabs] dark theme for mod menus: {} ({})", on ? "on" : "off", reason);
+            InventoryTabs.LOGGER.info("[MKS Inventory Tabs] dark theme for mod menus: {} ({})", on ? "on" : "off", reason);
             jlApplied = false;
         }
         active = on;
@@ -145,7 +145,7 @@ public final class DarkTheme {
                 jlFontColor = MethodHandles.publicLookup().findStaticVarHandle(utils, "FONT_COLOR", int.class);
                 jlOriginalColor = (int) jlFontColor.get();
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-                InventoryTabs.LOGGER.warn("[Inventory Tabs] {}.FONT_COLOR not found ({}); Aptitudes text keeps its colour", JL_UTILS, ex.toString());
+                InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] {}.FONT_COLOR not found ({}); Aptitudes text keeps its colour", JL_UTILS, ex.toString());
                 return;
             }
         }

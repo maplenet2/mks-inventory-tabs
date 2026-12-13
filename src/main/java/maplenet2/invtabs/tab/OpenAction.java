@@ -74,7 +74,7 @@ public sealed interface OpenAction {
             try {
                 call.call(mc);
             } catch (Throwable t) {
-                InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}': {} failed", tab.id(), call, t);
+                InventoryTabs.LOGGER.error("[MKS Inventory Tabs] tab '{}': {} failed", tab.id(), call, t);
             }
         }
     }
@@ -123,7 +123,7 @@ public sealed interface OpenAction {
             try {
                 screen = (Screen) constructor.invoke();
             } catch (Throwable t) {
-                InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}': creating {} failed", tab.id(), className, t);
+                InventoryTabs.LOGGER.error("[MKS Inventory Tabs] tab '{}': creating {} failed", tab.id(), className, t);
                 return;
             }
             Screens.closeAll(mc);
@@ -209,7 +209,7 @@ public sealed interface OpenAction {
             if (button == null) {
                 if (!warned) {
                     warned = true;
-                    InventoryTabs.LOGGER.warn("[Inventory Tabs] tab '{}': its button ({}) is not on this screen", tab.id(),
+                    InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] tab '{}': its button ({}) is not on this screen", tab.id(),
                             sprite != null ? sprite : message);
                 }
                 return;

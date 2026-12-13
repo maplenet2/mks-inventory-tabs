@@ -4,7 +4,7 @@
   "invtabs.tab.parcool": "ParCool Skill Tree",
   "invtabs.tab.travelersbackpack": "Traveler's Backpack",
   "invtabs.tab.travelersbackpack.unavailable": "Equip a backpack on your back to use this tab",
-  "invtabs.configuration.title": "Inventory Tabs",
+  "invtabs.configuration.title": "MKS Inventory Tabs",
   "invtabs.configuration.enabled": "Show tab bar",
   "invtabs.configuration.enabled.tooltip": "Show the tab bar at all.",
   "invtabs.configuration.tabOrder": "Tab order",

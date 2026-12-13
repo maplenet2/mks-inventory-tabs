@@ -1,4 +1,4 @@
-# Inventory Tabs - design
+# MKS Inventory Tabs - design
 
 The implementation spec. NOTES.md has the status and decisions; TARGETS.md has the per-mod research.
 Every class and method name below was checked against `_reference\neoforge-21.1.234-sources` or the target mod's
@@ -305,7 +305,7 @@ lightens vanilla's label grey (`0x404040` → `0xAAAAAA`).
   dev: our pack is last in the "Reloading ResourceManager" list, and `getResourceStack`/`listResources` for a slot icon
   resolve to it (atlas sprites are found by listing).
 - **Detection:** `darkTheme` = ON/OFF, or AUTO: any `getSelectedIds()` entry containing a `darkThemePacks` name. Logged
-  once per change: `[Inventory Tabs] dark theme for mod menus: on (darkTheme = AUTO, pack file/... enabled)`.
+  once per change: `[MKS Inventory Tabs] dark theme for mod menus: on (darkTheme = AUTO, pack file/... enabled)`.
 - **Just Leveling text:** `com.seniors.justlevelingfork.client.core.Utils.FONT_COLOR` is a public static non-final int
   (`Color(62,62,62)`), read at draw time. Set to `0xFFAAAAAA` while the theme is on, restored when off, on the next
   `ScreenEvent.Opening` (so JL's class isn't loaded mid-reload). No mixin.
@@ -346,7 +346,7 @@ resources/assets/invtabs/invtabs/tabs/*.json, lang/en_us.json, invtabs.mixins.js
 Scrolling (phase 4) lives in `TabBar` (layout, arrows, hit tests) and `TabEvents` (arrow clicks, `MouseScrolled.Pre`).
 
 ## Startup log line
-`[Inventory Tabs] active: 4 tabs [inventory, aptitudes, antique_atlas, confluence]; JL tabs absorbed: yes`
+`[MKS Inventory Tabs] active: 4 tabs [inventory, aptitudes, antique_atlas, confluence]; JL tabs absorbed: yes`
 It is logged after the first resource load. It lists the tabs that survived the mod and config filters, plus a
 `skipped: [...]` list with reasons.
 

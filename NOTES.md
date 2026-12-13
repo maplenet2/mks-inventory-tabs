@@ -1,15 +1,15 @@
-# Inventory Tabs - notes for Claude
+# MKS Inventory Tabs - notes for Claude
 
 Read this before working on the mod. Update it at the end of every session (newest log entry first).
 Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a new mod" checklist in [TARGETS.md](TARGETS.md).
 
 | | |
 | --- | --- |
-| Status | phases 1-7 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat; dark theme for other mods' menus). The phase 7 jar is not in the instance yet |
+| Status | phases 1-7 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat; dark theme for other mods' menus). Phase 7 jar installed and tested in the instance; public repo github.com/maplenet2/mks-inventory-tabs (`origin`; the user pushes) |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
-| Installed in | the user copied the phase 5 jar into the MKS4 instance (2026-12-12; loaded fine, 7 tabs) |
+| Installed in | the user copied the phase 7 jar into the MKS4 instance (2026-12-12; works, dark pack on and off both correct) |
 | Targets | Minecraft/NeoForge only (required). Optional, detected at runtime: travelersbackpack 10.1.42, parcool 4.0.2.0, antique_atlas 2.1.1+1.21-neoforge, confluence 1.2.13, justlevelingfork 1.2.9 (exact version gate for its mixin), curios 9.6.1 (screen class only), smoothgui 2.1.0 (public field by reflection) |
 
 ## Problem
@@ -53,7 +53,7 @@ opened from.
   justlevelingfork 1.2.9 + architectury 13.0.12 + YACL 3.8.2 + cloth-config 15.0.140
 
 ## How to verify
-- `latest.log` contains `[Inventory Tabs] active: N tabs [...]` (plus `; skipped: {...}` with reasons, and
+- `latest.log` contains `[MKS Inventory Tabs] active: N tabs [...]` (plus `; skipped: {...}` with reasons, and
   `; JL tabs absorbed: yes|no (reason)` when Just Leveling is installed), and `Just Leveling mixin enabled`.
 - In game: press E. The tab row shows Inventory, Aptitudes, Antique Atlas and Confluence. Confluence's tree button
   is gone. Each tab opens its menu without moving the cursor. Esc on the Atlas goes back to the tab it was opened
@@ -61,6 +61,11 @@ opened from.
 - Full checklist: DESIGN.md "Test checklist".
 
 ## Decisions
+- 2026-12-12 (user): public GitHub repo https://github.com/maplenet2/mks-inventory-tabs, licence stays MIT for now.
+  The repo includes the darkened copies of other mods' textures (`resourcepacks/dark_menus`); the user chose public.
+- 2026-12-12 (user): renamed to **"MKS Inventory Tabs"**, an exclusive, unlisted mod for the MKS modpacks by maplenet2.
+  Only the display name changed (`mod_name`, log prefix `[MKS Inventory Tabs]`, config title, dark pack name). The mod id
+  stays `invtabs` (config file, asset paths and the jar name unchanged), and so do the package and class names.
 - 2026-12-12 (user, after the full-pack test): (1) modded menus that stay light under the dark GUI pack (Traveler's
   Backpack, Confluence's extra inventory, Aptitudes, Curios' slot panel) get dark textures from this mod, switched on
   automatically when the dark pack is active (phase 7 plan: hidden built-in pack, recoloured by a script, config
@@ -152,11 +157,10 @@ Phases (one or more sessions each; build and test after each):
    default `Color(62,62,62)`). The dark pack's text shader only lightens vanilla's label grey. Licence check needed
    before any public release (derived art). **Done 2026-12-12 (DESIGN.md "Dark theme"): 30 textures, including every
    Curios slot icon in the pack (TerraCurio's, bundled in Confluence, was the one the user saw). User-tested in the dev
-   client with the dark pack on: works. Not tried: turning the dark pack off/on, and `darkTheme = OFF`.**
+   client with the dark pack on: works. Full-pack test by the user: works, and turning the dark pack off returns the
+   light look. Not tried: `darkTheme = OFF`.**
 
 Next (not started):
-- Install the phase 7 jar in the instance (user does it, or asks) and check the full pack: menus with the dark pack,
-  the `dark theme for mod menus` log line, Cataclysm/Iron's/Ammo Box/Ace's slot icons (not in the dev client).
 - Inventory Profiles Next's "≡" button above the inventory panel's top-left corner overlaps the first tab (user: later).
 - After updating Traveler's Backpack, Confluence, JL or Curios, rerun `tools/DarkTextures.java` and compare paths.
 
@@ -174,6 +178,10 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: renamed to "MKS Inventory Tabs" (display name only, see Decisions). Added `origin`
+  (github.com/maplenet2/mks-inventory-tabs) and `dist/` to `.gitignore`.
+- 2026-12-12: the user installed the phase 7 jar in the instance: works as intended, and turning the dark pack off
+  brings the light menus back. The user considers the mod ready to push; the repo has no remote yet.
 - 2026-12-12: phase 6 committed (43f42d3). Phase 7: learned the dark pack's rule (grey × 0.4) from vanilla container
   textures; `tools/DarkTextures.java` (options keep/white/dark, nested jars `outer!inner`) with side-by-side previews
   checked for every file; `DarkTheme` pack via `AddPackFindersEvent` (required, TOP, hidden; `openFull` decides per

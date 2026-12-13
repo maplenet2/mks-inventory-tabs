@@ -50,7 +50,7 @@ public final class ReturnToTab {
             tab.action().run(mc, tab);
             return true;
         } catch (RuntimeException ex) {
-            InventoryTabs.LOGGER.error("[Inventory Tabs] tab '{}' failed to open", tab.id(), ex);
+            InventoryTabs.LOGGER.error("[MKS Inventory Tabs] tab '{}' failed to open", tab.id(), ex);
             return false;
         } finally {
             clickOrigin = null;

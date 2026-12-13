@@ -30,7 +30,7 @@ public final class SmoothGuiCompat {
             return -(float) displacement.invokeExact();
         } catch (Throwable t) {
             displacement = null;
-            InventoryTabs.LOGGER.warn("[Inventory Tabs] Smooth GUI offset unreadable, tab row won't follow its animation: {}", t.toString());
+            InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] Smooth GUI offset unreadable, tab row won't follow its animation: {}", t.toString());
             return 0.0F;
         }
     }
@@ -42,7 +42,7 @@ public final class SmoothGuiCompat {
             Class<?> cls = Class.forName(CLASS, false, SmoothGuiCompat.class.getClassLoader());
             displacement = MethodHandles.publicLookup().findStaticGetter(cls, "displacement", float.class);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            InventoryTabs.LOGGER.warn("[Inventory Tabs] Smooth GUI found but {}.displacement is missing ({}); tab row won't follow its animation", CLASS, e.toString());
+            InventoryTabs.LOGGER.warn("[MKS Inventory Tabs] Smooth GUI found but {}.displacement is missing ({}); tab row won't follow its animation", CLASS, e.toString());
         }
     }
 

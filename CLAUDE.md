@@ -1,3 +1,3 @@
-# Inventory Tabs
+# MKS Inventory Tabs
 
 @NOTES.md

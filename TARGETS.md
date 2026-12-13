@@ -1,4 +1,4 @@
-# Inventory Tabs - target mods
+# MKS Inventory Tabs - target mods
 
 One section per mod that has (or will get) a tab: how its menu opens and the evidence for it.
 Always check against the **installed** version: search `D:\Claude\MKS4\tools\modlist.txt`. If a `_reference`

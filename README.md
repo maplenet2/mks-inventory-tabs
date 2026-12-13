@@ -1,9 +1,11 @@
-# Inventory Tabs
+# MKS Inventory Tabs
 
 Puts other mods' menus and buttons into tabs above the player inventory.
 
-> **Status:** in development. Built so far: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree and
-> Soulcerer Overview tabs, with scrolling. See `NOTES.md`.
+Made by maplenet2 exclusively for the MKS modpacks. It is unlisted: it ships only inside those packs.
+
+> **Status:** finished for MKS4: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree and
+> Soulcerer Overview tabs, with scrolling, Curios and Smooth GUI support, and dark menus with the dark GUI pack. See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -35,7 +37,7 @@ Open your inventory (E) and a row of tabs appears along the top:
 ## Turning tabs off
 
 Edit `config/invtabs-client.toml`. Each mod has its own section. You can also change these in game: Mods →
-Inventory Tabs → Config.
+MKS Inventory Tabs → Config.
 
 ```toml
 [tabs.aptitudes]
@@ -97,8 +99,8 @@ darkThemePacks = ["Default-Dark-Mode"]
 
 ## Checking that it works
 
-- Search `latest.log` for `[Inventory Tabs] active:`. The line lists the tabs that are active, and why any were skipped.
-- `[Inventory Tabs] dark theme for mod menus: on|off (...)` says whether the dark textures are in use and why.
+- Search `latest.log` for `[MKS Inventory Tabs] active:`. The line lists the tabs that are active, and why any were skipped.
+- `[MKS Inventory Tabs] dark theme for mod menus: on|off (...)` says whether the dark textures are in use and why.
 - In game, press E and click each tab. Esc on the map takes you back to the tab you opened it from; Esc on
   Confluence's menu closes it. The cursor stays put when you switch tabs.
 
