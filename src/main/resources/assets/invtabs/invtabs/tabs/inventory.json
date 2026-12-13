@@ -4,5 +4,8 @@
   "icon": { "player_head": true },
   "order": 0,
   "open": { "type": "inventory" },
-  "screens": ["net.minecraft.client.gui.screens.inventory.InventoryScreen"]
+  "screens": [
+    "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+    "top.theillusivec4.curios.client.gui.CuriosScreen"
+  ]
 }

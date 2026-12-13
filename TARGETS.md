@@ -7,7 +7,7 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 ## Summary
 | Tab id | Mod id | Installed (2026-12-11) | Action | Active screen class | Status |
 | --- | --- | --- | --- | --- | --- |
-| `inventory` | minecraft | 1.21.1 | `inventory` | `net.minecraft.client.gui.screens.inventory.InventoryScreen` | done (phase 1) |
+| `inventory` | minecraft | 1.21.1 | `inventory` | `net.minecraft.client.gui.screens.inventory.InventoryScreen`, `top.theillusivec4.curios.client.gui.CuriosScreen` | done (phase 1; Curios screen phase 6, user-tested) |
 | `antique_atlas` | antique_atlas | 2.1.1+1.21-neoforge | `keybind` `key.antique_atlas.open` | `folk.sisby.antique_atlas.gui.AtlasScreen` | done (phase 1) |
 | `confluence` | confluence | 1.2.13 | `widget` sprite `confluence:widget/extra_inventory_button` | `org.confluence.mod.client.gui.container.ExtraInventoryScreen` | done (phase 2) |
 | `aptitudes` | justlevelingfork | 1.2.9 | `screen` + DrawTabs mixin (gated 1.2.9) | `com.seniors.justlevelingfork.client.screen.JustLevelingScreen` | done (phase 3), user-tested |
@@ -145,6 +145,32 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
    in this file.
 8. Test with the DESIGN.md checklist items that apply. Update the Summary table.
 
+## Curios 9.6.1+1.21.1 (part of the Inventory tab, phase 6)
+- **User decision:** no tab of its own. Curios' screen is the inventory with a slot panel on the left, so it is listed in
+  `inventory.json` `screens`: the row shows on it with Inventory selected (a missing class name is harmless).
+- **Screen:** `top.theillusivec4.curios.client.gui.CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer>`
+  (server menu, opened by Curios' own button in the inventory). `leftPos`/`imageWidth` are the main 176 px panel; the slot
+  panel (`panelWidth`) is drawn left of `leftPos`, so our row sits above the main panel only. Recipe book shifts `leftPos` as usual.
+- **Its buttons:** `CuriosButton` at `getGuiLeft() + xOffset - 2, height/2 + yOffset - 2` (config `buttonCorner =
+  TOP_LEFT`: 26, -75 → inside the panel by the player preview); `CosmeticButton` at the slot panel's top, above it;
+  `PageButton`s and `RenderButton`s inside the slot panel. None overlap the tab row.
+- **Not Curios:** in the pack a small "≡" button sits just above the main panel's top-left corner, where the
+  Inventory tab is drawn. It is **Inventory Profiles Next**'s (user, 2026-12-12). Left alone for now; revisit later.
+- **Textures:** `curios:textures/gui/curios/inventory.png` (slot panel, page/render buttons). The dark pack ships
+  `curios:textures/gui/inventory.png`, the pre-9.x path, so it no longer applies (phase 7 dark theme).
+- **Known limit (accepted by the user):** Curios → another tab → Esc returns to the plain inventory, because the Inventory
+  tab's action opens `InventoryScreen`.
+
+## Smooth GUI 2.1.0+mc1.21 (compat, phase 6)
+- Slides screens in by wrapping `Screen.render` inside `renderWithTooltip` (`ScreenMixin.wrapScreenRender`,
+  MixinExtras `@WrapOperation`) with `pose.translate(0, -SmoothGui.displacement, 0)`. `SmoothGui.onRender(screen)` sets
+  the public static `displacement` at the start of every screen render (0 when the screen isn't animated:
+  `enableAnimation`, `shouldAnimateScreen`).
+- The pack's `config\smoothgui.json` has `defaultOnlyInventories: false`, so non-container screens (Aptitudes) animate.
+  Our row on those screens is drawn in `ScreenEvent.Render.Post`, outside the translation, so it stayed still.
+  `compat/SmoothGuiCompat` reads `displacement` (public static getter by reflection, resolved once) and
+  `TabEvents.onRenderPost` translates the row by the same offset. Container screens draw the row inside `render`.
+
 ## Candidates (checked 2026-12-12; the user chose only Traveler's Backpack for now)
 Keys checked in each jar's lang file. Not suitable: Iron's spell wheel and Traveler's Toolbelt (hold-to-use radials),
 Spice of Life: Carrot Edition (food book needs the item), Waystones (needs a waystone), MineColonies (block menus),
@@ -152,7 +178,7 @@ TACZ (needs a gun).
 | Mod id | Version | Why it might fit |
 | --- | --- | --- |
 | minecraft | 1.21.1 | Advancements: `keybind key.advancements`, frame 252×140 (proven by the dev test pack) |
-| curios | 9.6.1+1.21.1 | Key `key.curios.open.desc` and its own inventory button (`widget`, hide it) |
+| curios | 9.6.1+1.21.1 | Done differently in phase 6: its screen is part of the Inventory tab (see above) |
 | accessories | 1.1.0-beta.54+1.21.1 | Key `accessories.key.open_accessories_screen` and its own inventory button |
 | immersive_worldmap | 0.2.0 | Key `key.immersive_worldmap.open_lod_viewer`; overlaps Antique Atlas |
 | emotecraft | 2.4.12 | Key `key.emotecraft.fastchoose` opens a full-screen emote wheel; may feel odd as a tab |

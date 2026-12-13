@@ -5,12 +5,12 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-5 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview); not installed in the instance yet |
+| Status | phases 1-6 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat). Phase 7 (dark theme for modded menus) next |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
-| Installed in | nowhere yet |
-| Targets | Minecraft/NeoForge only (required). Optional, detected at runtime: travelersbackpack 10.1.42, parcool 4.0.2.0, antique_atlas 2.1.1+1.21-neoforge, confluence 1.2.13, justlevelingfork 1.2.9 (exact version gate for its mixin) |
+| Installed in | the user copied the phase 5 jar into the MKS4 instance (2026-12-12; loaded fine, 7 tabs) |
+| Targets | Minecraft/NeoForge only (required). Optional, detected at runtime: travelersbackpack 10.1.42, parcool 4.0.2.0, antique_atlas 2.1.1+1.21-neoforge, confluence 1.2.13, justlevelingfork 1.2.9 (exact version gate for its mixin), curios 9.6.1 (screen class only), smoothgui 2.1.0 (public field by reflection) |
 
 ## Problem
 Many mods open their menu with their own keybind or a stray button: Antique Atlas uses M, Confluence puts a small
@@ -57,6 +57,13 @@ opened from.
 - Full checklist: DESIGN.md "Test checklist".
 
 ## Decisions
+- 2026-12-12 (user, after the full-pack test): (1) modded menus that stay light under the dark GUI pack (Traveler's
+  Backpack, Confluence's extra inventory, Aptitudes, Curios' slot panel) get dark textures from this mod, switched on
+  automatically when the dark pack is active (phase 7 plan: hidden built-in pack, recoloured by a script, config
+  `darkTheme = AUTO|ON|OFF`, JL's `Utils.FONT_COLOR` swapped). (2) Curios gets no tab: its screen is part of the
+  Inventory tab; Curios → other tab → Esc returning to the plain inventory is fine. Inventory Profiles Next's "≡"
+  button above the panel's top-left corner overlaps the first tab; leave it for later. (3) the row must follow Smooth
+  GUI's slide-in on Aptitudes (done via `SmoothGuiCompat`).
 - 2026-12-12 (user): phase 5 tabs are Traveler's Backpack, ParCool Skill Tree (Climb Up icon) and Confluence's
   Soulcerer Overview (Soulcerer Emblem icon). Suggested but not wanted for now: Advancements, Curios, Accessories,
   Immersive World Map, Emotecraft (TARGETS.md "Candidates").
@@ -131,6 +138,15 @@ Phases (one or more sessions each; build and test after each):
    ParCool (`static_method`), Soulcerer Overview (`keybind`, `frame: none`). Dev client: 7 tabs active, no errors.
    User checked the first run ("looks good") and the new order; then asked for the ParCool Guide icon, no flash on the
    Traveler's Backpack tab, and tooltips over icons: done and user-tested.**
+6. **Full-pack follow-ups:** Smooth GUI slide-in on full-screen tabs, Curios screen on the Inventory tab, quiet
+   early-load log line. **Done 2026-12-12, user-tested in the dev client (Curios 9.6.1 + Smooth GUI 2.1.0 in `run\mods`).**
+7. **Dark theme for modded menus:** hidden built-in resource pack with dark copies of Traveler's Backpack
+   (`background_9/11`, `slots`, `tabs`, `tabs_2`, `tanks`, `icons`), Confluence (`container/extra_inventory.png`), JL
+   (`container/skill_page_1..3.png`) and Curios (`gui/curios/inventory.png`) textures; made by a repo script mapping
+   vanilla greys to the dark pack's (learned from its `container/inventory.png` vs vanilla); detection by selected pack
+   name (`Default-Dark-Mode`), re-checked on every reload; JL header text via `Utils.FONT_COLOR` (public static int,
+   default `Color(62,62,62)`). The dark pack's text shader only lightens vanilla's label grey. Licence check needed
+   before any public release (derived art).
 
 Open questions:
 - Player-head icon: uses `ResolvableProfile(player.getGameProfile())` on a player head stack. Check in game that the
@@ -146,6 +162,13 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 6. Full-pack test by the user (phase 5 jar in the instance): loaded fine. The client log's only
+  invtabs ERROR was "no 'inventory' tab definition" from NeoForge's early resource load (no tab files yet); now a
+  debug line and no summary line. The log's critical MixinTransformerError is ironsable's (known pack issue). Added
+  `compat/SmoothGuiCompat` (Smooth GUI 2.1.0 checked with javap: `ScreenMixin` wraps `render` in `renderWithTooltip`;
+  `SmoothGui.displacement` public static float) and the translation in `TabEvents.onRenderPost`; Curios' screen in
+  `inventory.json`. Researched the dark theme (see phase 7). Dev `run\mods` gained smoothgui 2.1.0 (+ the pack's
+  `smoothgui.json`). User-tested: row slides with Aptitudes, tabs present and working on the Curios screen. Committed.
 - 2026-12-12: phase 5 follow-ups from the user: ParCool icon → `parcool:parcool_guide`; keybind `close_screen: false`
   (Traveler's Backpack, no world flash during the server round trip); widget `press_anywhere` (Confluence, verified
   its button only sends `OpenMenuPacketC2S`); cursor hold continues while `ReturnToTab.awaitingScreen()`; tooltip z+500

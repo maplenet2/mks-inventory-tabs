@@ -15,7 +15,7 @@ Open your inventory (E) and a row of tabs appears along the top:
 
 | Tab | Shown when | Opens |
 | --- | --- | --- |
-| Inventory | always | the normal inventory |
+| Inventory | always | the normal inventory. Curios' screen counts as part of it, so the row shows there too |
 | Traveler's Backpack | Traveler's Backpack is installed | the backpack on your back. Greyed out (or hidden, see below) while you aren't wearing one |
 | Confluence | Confluence: Otherworld is installed | the extra inventory (replaces the small tree button) |
 | Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
@@ -29,6 +29,7 @@ Open your inventory (E) and a row of tabs appears along the top:
 - When there are too many tabs, arrows appear at the ends of the row, and the mouse wheel over the row scrolls it.
   The tab of the menu you're in is always scrolled into view when the menu opens.
 - The tabs use the vanilla creative-tab textures, so GUI resource packs restyle them.
+- With Smooth GUI installed, the row slides in together with the menu's panel.
 - More mods can be added with a small JSON file, from this mod or a resource pack (see `DESIGN.md`).
 
 ## Turning tabs off

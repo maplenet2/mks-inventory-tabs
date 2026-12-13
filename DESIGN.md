@@ -217,6 +217,8 @@ Hooks (no mixins for drawing or input):
   `ScreenEvent.BackgroundRendered` does **not** fire for container screens, because
   `AbstractContainerScreen.renderBackground` overrides `Screen.renderBackground` without calling super.
 - **Other screens:** draw the whole row in `ScreenEvent.Render.Post` at z+300 (on top of the screen). Our tooltip is drawn in `Render.Post` on all screens.
+  `Render.Post` runs after `Screen.render`, outside Smooth GUI's slide-in translation, so the row is translated by
+  `SmoothGuiCompat.offsetY()` (Smooth GUI's public `displacement`, 0 without the mod) to move with the panel.
 - **Clicks:** `ScreenEvent.MouseButtonPressed.Pre` on button 0 inside a tab rect → run the action and cancel the event,
   so the screen behind never sees the click.
 - **Scroll:** `ScreenEvent.MouseScrolled.Pre` while the mouse is over the bar → shift by one tab and cancel.
@@ -301,6 +303,7 @@ maplenet2/invtabs/
   client/Screens.java           close/open helpers that follow the vanilla key paths
   compat/JustLevelingGate.java  exact-version gate (no Minecraft classes; used by the mixin plugin)
   compat/JustLevelingCompat.java runtime: hide JL's tabs? describe for the log line
+  compat/SmoothGuiCompat.java   Smooth GUI's slide-in offset (reflection, optional) for rows drawn in Render.Post
   mixin/KeyMappingAccessor.java     @Accessor("clickCount") get+set   (vanilla, client)
   mixin/ImageButtonAccessor.java    @Accessor("sprites")              (vanilla, client)
   mixin/MouseHandlerMixin.java      HEAD cancel on grabMouse() while CursorKeeper holds (vanilla, client)

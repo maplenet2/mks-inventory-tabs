@@ -1,5 +1,6 @@
 package maplenet2.invtabs.client;
 
+import maplenet2.invtabs.compat.SmoothGuiCompat;
 import maplenet2.invtabs.tab.CloseTo;
 import maplenet2.invtabs.tab.TabCondition;
 import maplenet2.invtabs.tab.TabDefinition;
@@ -41,9 +42,12 @@ public final class TabEvents {
         if (!TabBar.layout(screen)) return;
         var g = e.getGuiGraphics();
         if (!(screen instanceof AbstractContainerScreen<?>)) {
+            // This runs after Screen.render, outside Smooth GUI's slide-in translation: apply the same offset so the
+            // row moves with the panel (container screens draw the row inside render and move already).
+            float dy = SmoothGuiCompat.offsetY();
             g.pose().pushPose();
-            g.pose().translate(0.0F, 0.0F, 300.0F);
-            TabBar.render(g, e.getMouseX(), e.getMouseY());
+            g.pose().translate(0.0F, dy, 300.0F);
+            TabBar.render(g, e.getMouseX(), e.getMouseY() - Math.round(dy));
             g.pose().popPose();
         }
         // In front of the tab icons: on other screens the row is drawn at z+300, and item icons add 100 + 150 more,

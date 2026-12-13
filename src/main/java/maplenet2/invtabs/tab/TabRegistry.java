@@ -113,6 +113,13 @@ public final class TabRegistry {
                 .thenComparingInt(TabDefinition::order)
                 .thenComparing(TabDefinition::id));
 
+        if (loaded.isEmpty()) {
+            // No tab file at all, not even our own: NeoForge's first, early resource load runs before mod resources
+            // are added. The full load right after finds them; nothing to report yet.
+            InventoryTabs.LOGGER.debug("[Inventory Tabs] no tab files in this resource load (early load before mod resources); waiting");
+            active = List.of();
+            return;
+        }
         if (kept.stream().noneMatch(TabDefinition::isInventory)) {
             // Without the inventory tab there is no way back; show nothing rather than a half bar.
             InventoryTabs.LOGGER.error("[Inventory Tabs] no '{}' tab definition was loaded; the tab bar is off", TabDefinition.INVENTORY_ID);
