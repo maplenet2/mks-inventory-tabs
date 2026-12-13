@@ -1,0 +1,42 @@
+# Textures for the built-in dark menus pack: <jar file name prefix> <asset path in the jar> [options]
+# A jar bundled inside another (META-INF/jarjar) is written <outer prefix>!<inner prefix>.
+# Options (rectangles x,y,w,h;...): keep= copied unchanged; white= near-white greys stay (button glyphs);
+# dark= greys below 0x80 stay (parts that were dark already). Check the result with a preview. Regenerate with:
+#   java tools/DarkTextures.java C:/Users/admin/curseforge/minecraft/Instances/MKS4/mods
+# Traveler's Backpack 10.1.42: everything AbstractBackpackScreen draws (all backpack sizes, settings view)
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/background_9.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/background_11.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/slots.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/tabs.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/tabs_2.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/tanks.png
+travelersbackpack-neoforge- assets/travelersbackpack/textures/gui/icons.png white=44,56,82,38
+# Confluence 1.2.13: extra inventory (with the accessory side panel)
+ConfluenceOtherworld-neoforge- assets/confluence/textures/gui/container/extra_inventory.png
+# Just Leveling Fork 1.2.9: Aptitudes screen pages
+justlevelingfork-neoforge- assets/justlevelingfork/textures/gui/container/skill_page_1.png dark=11,42,154,120;0,212,256,44
+justlevelingfork-neoforge- assets/justlevelingfork/textures/gui/container/skill_page_2.png white=0,166,80,30 dark=0,166,80,30
+justlevelingfork-neoforge- assets/justlevelingfork/textures/gui/container/skill_page_3.png dark=0,224,256,32
+# Curios 9.6.1: slot panel, page and render buttons
+curios-neoforge- assets/curios/textures/gui/curios/inventory.png dark=32,0,28,50
+# Curios slot icons (empty-slot sprites, all 555555 like vanilla's armour icons, which the dark pack makes 222222).
+# Curios' own, plus the ones other pack mods register in data/*/curios/slots/*.json (scanned 2026-12-12).
+curios-neoforge- assets/curios/textures/slot/empty_back_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_belt_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_body_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_bracelet_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_charm_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_cosmetic_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_curio_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_hands_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_head_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_necklace_slot.png
+curios-neoforge- assets/curios/textures/slot/empty_ring_slot.png
+irons_spellbooks- assets/curios/textures/slot/spellbook_slot.png
+L_Ender assets/cataclysm/textures/item/empty_ring_slot.png
+L_Ender assets/cataclysm/textures/item/empty_talisman_slot.png
+L_Ender assets/cataclysm/textures/item/empty_waist_slot.png
+curios_for_ammo_box- assets/curios_for_ammo_box/textures/slot/empty_ammo_box_slot.png
+aces_spell_utils- assets/aces_spell_utils/textures/slot/sheath.png
+# TerraCurio 1.3.3, bundled in Confluence's jar: its 6 "accessory" Curios slots (outer!inner jar prefix)
+ConfluenceOtherworld-neoforge-!org.confluence.mod.TerraCurio- assets/terra_curio/textures/slot/accessory.png

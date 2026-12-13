@@ -158,6 +158,11 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
   Inventory tab is drawn. It is **Inventory Profiles Next**'s (user, 2026-12-12). Left alone for now; revisit later.
 - **Textures:** `curios:textures/gui/curios/inventory.png` (slot panel, page/render buttons). The dark pack ships
   `curios:textures/gui/inventory.png`, the pre-9.x path, so it no longer applies (phase 7 dark theme).
+- **Slot icons:** blocks-atlas sprites from `textures/slot/` (Curios' `assets/minecraft/atlases/blocks.json`,
+  `directory` source), all `555555`. Icons in the pack (data `*/curios/slots/*.json`, scanned 2026-12-12, including
+  bundled jars): Curios' 11, Iron's `curios:slot/spellbook_slot`, Cataclysm `item/empty_{ring,talisman,waist}_slot`,
+  Ammo Box, Ace's `slot/sheath`, and **TerraCurio 1.3.3** (bundled in Confluence's jar) `terra_curio:slot/accessory` for
+  its 6 "accessory" slots: the rings shown in Confluence's left panel and the Curios panel.
 - **Known limit (accepted by the user):** Curios → another tab → Esc returns to the plain inventory, because the Inventory
   tab's action opens `InventoryScreen`.
 

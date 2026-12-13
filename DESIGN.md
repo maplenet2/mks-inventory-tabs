@@ -270,6 +270,8 @@ Hooks (no mixins for drawing or input):
 | `enabled` | `true` | Master switch. |
 | `tabOrder` | `[]` | Optional explicit order of tab ids; unlisted tabs follow by `order`. The inventory tab is always first. Ids no tab file has (typos) are named in the startup line: `; tabOrder has unknown ids [...]`. |
 | `fullScreenMenusCloseTo` | `PREVIOUS_TAB` | Where the `inventory` close rule goes: `PREVIOUS_TAB` (the tab it was opened from; the inventory if that fails), `INVENTORY`, or `GAME`. Replaced the boolean `returnToInventory` (2026-12-12). |
+| `darkTheme` | `AUTO` | Dark textures for other mods' menus (see "Dark theme"): `AUTO` (on while a pack from `darkThemePacks` is enabled), `ON`, `OFF`. A change that flips the result reloads resources. |
+| `darkThemePacks` | `["Default-Dark-Mode"]` | `AUTO` turns the theme on when an enabled resource pack's id contains one of these (ignoring case). |
 | `[tabs.<id>] showTab` | `true` | Per tab: show it (when its mod is installed). |
 | `[tabs.<id>] hideOriginalButton` | `true` | Only for tabs that replace something: `confluence` (the tree button) and `aptitudes` (Just Leveling's own Inventory/Aptitudes tabs). |
 | `[tabs.<id>] whenUnavailable` | `GREYED_OUT` | Only for tabs with `available_when` (`travelersbackpack`): `GREYED_OUT` (dimmed, with a hint) or `HIDDEN` (not shown until available; the tabs after it shift). User decision 2026-12-12: greyed out by default. |
@@ -280,6 +282,34 @@ is constructed, before tab JSON loads, so each **built-in** tab needs one `tab(b
 Creative mode is out of scope (user, 2026-12-12): the mod is for survival, so there is no `showInCreative`.
 
 `ModConfigEvent.Loading/Reloading` rebuilds the tab list. `hideOriginalButton` applies at the next inventory init.
+
+## Dark theme for other mods' menus (phase 7, `client/DarkTheme.java`)
+The pack's "Default Dark Mode" GUI pack (2025.5.0) misses several menus: its Traveler's Backpack and Curios files use
+paths those mods no longer have, and it has nothing for Confluence, Just Leveling or TerraCurio. Its text shader only
+lightens vanilla's label grey (`0x404040` → `0xAAAAAA`).
+
+- **Textures:** dark copies live in `src/main/resources/resourcepacks/dark_menus/assets/...`, made by
+  `tools/DarkTextures.java` from the installed jars, listed in `tools/dark-textures.txt` (30 files: Traveler's Backpack
+  screen textures, Confluence `extra_inventory`, JL `skill_page_1..3`, Curios panel, and every Curios slot icon in the
+  pack, including TerraCurio's inside Confluence's jar). Run from the mod folder:
+  `java tools/DarkTextures.java C:/Users/admin/curseforge/minecraft/Instances/MKS4/mods`.
+- **Rule:** learned by comparing vanilla container textures with the dark pack's copies: every grey × 0.4
+  (`C6C6C6`→`4F4F4F`, `8B8B8B`→`383838`, `FFFFFF`→`666666`, `555555`→`222222`, `373737`→`161616`). Near-greys (channels
+  within 12) the same; coloured and transparent pixels kept. Per-file rectangles: `keep=` unchanged, `white=` near-whites
+  stay (button glyphs), `dark=` greys below `0x80` stay (parts that were already dark: JL stat buttons, Curios scrollbar).
+  Check new files with a side-by-side preview before shipping.
+- **Pack:** `AddPackFindersEvent` (client resources) adds `mod/invtabs:dark_menus`: required, `Pack.Position.TOP`,
+  `hidden()` (not in the Resource Packs menu). Its `ResourcesSupplier.openFull` runs on every resource load
+  (`PackRepository.openAllSelected`, after the new selection is set) and returns the real `PathPackResources` when the
+  theme is on, an empty `PackResources` when off. So toggling the dark pack in the menu switches ours too. Verified in
+  dev: our pack is last in the "Reloading ResourceManager" list, and `getResourceStack`/`listResources` for a slot icon
+  resolve to it (atlas sprites are found by listing).
+- **Detection:** `darkTheme` = ON/OFF, or AUTO: any `getSelectedIds()` entry containing a `darkThemePacks` name. Logged
+  once per change: `[Inventory Tabs] dark theme for mod menus: on (darkTheme = AUTO, pack file/... enabled)`.
+- **Just Leveling text:** `com.seniors.justlevelingfork.client.core.Utils.FONT_COLOR` is a public static non-final int
+  (`Color(62,62,62)`), read at draw time. Set to `0xFFAAAAAA` while the theme is on, restored when off, on the next
+  `ScreenEvent.Opening` (so JL's class isn't loaded mid-reload). No mixin.
+- **Licence:** the dark files are derived from those mods' art. Fine for MKS4; check each licence before any public release.
 
 ## Code layout
 ```
@@ -301,6 +331,8 @@ maplenet2/invtabs/
   client/ReturnToTab.java       runs tab actions; return-to-previous-tab on close + "nothing opened" fallback
   client/CursorKeeper.java      keeps the cursor still while a tab switch passes through "no screen"
   client/Screens.java           close/open helpers that follow the vanilla key paths
+  client/DarkTheme.java         hidden dark_menus pack (on/off per resource load), JL font colour
+tools/DarkTextures.java + dark-textures.txt   generates resources/resourcepacks/dark_menus from the installed jars
   compat/JustLevelingGate.java  exact-version gate (no Minecraft classes; used by the mixin plugin)
   compat/JustLevelingCompat.java runtime: hide JL's tabs? describe for the log line
   compat/SmoothGuiCompat.java   Smooth GUI's slide-in offset (reflection, optional) for rows drawn in Render.Post
@@ -335,3 +367,9 @@ It is logged after the first resource load. It lists the tabs that survived the 
 12. Traveler's Backpack: without a worn backpack the tab is dimmed, its tooltip adds the grey hint, and a click does nothing; with one worn it opens the backpack (bar on top), Esc → game. `whenUnavailable = "HIDDEN"`: the tab is gone until a backpack is worn.
 13. ParCool: the tab opens the skill tree with the bar above the tablet; settings from inside the tablet keep the tab selected; Esc → back to the previous tab; fullscreen tablet → no bar.
 14. Soulcerer Overview: the tab opens it (no bar on it); Esc → back to the previous tab.
+15. Curios: its screen shows the row with Inventory selected; every tab works from it.
+16. Smooth GUI: the row slides in together with the Aptitudes panel.
+17. Dark theme (Default Dark Mode on): Traveler's Backpack (each tier, settings), Confluence's extra inventory,
+    Aptitudes (all pages; header text light grey), Curios' panel and every empty Curios slot icon are dark.
+    Turning the dark pack off in Resource Packs brings back the light textures and JL's dark text; `darkTheme = OFF`
+    does the same and reloads resources.

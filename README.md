@@ -82,9 +82,23 @@ The ids are `inventory`, `travelersbackpack`, `confluence`, `antique_atlas`, `ap
 fullScreenMenusCloseTo = "PREVIOUS_TAB"
 ```
 
+## Dark theme for mod menus
+
+With the "Default Dark Mode" resource pack enabled, some mod menus stay light because the pack doesn't cover them.
+This mod adds dark versions for Traveler's Backpack, Confluence's extra inventory, Aptitudes (including its header
+text) and Curios (panel and slot icons). They switch on and off with the dark pack by themselves, and the extra pack
+doesn't show in the Resource Packs menu. To force it:
+
+```toml
+# AUTO (default: on while a pack named below is enabled), ON or OFF
+darkTheme = "AUTO"
+darkThemePacks = ["Default-Dark-Mode"]
+```
+
 ## Checking that it works
 
 - Search `latest.log` for `[Inventory Tabs] active:`. The line lists the tabs that are active, and why any were skipped.
+- `[Inventory Tabs] dark theme for mod menus: on|off (...)` says whether the dark textures are in use and why.
 - In game, press E and click each tab. Esc on the map takes you back to the tab you opened it from; Esc on
   Confluence's menu closes it. The cursor stays put when you switch tabs.
 

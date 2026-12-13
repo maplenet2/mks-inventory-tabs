@@ -5,7 +5,7 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-6 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat). Phase 7 (dark theme for modded menus) next |
+| Status | phases 1-7 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat; dark theme for other mods' menus). The phase 7 jar is not in the instance yet |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
@@ -43,6 +43,10 @@ opened from.
 - `compat/JustLevelingGate.java` - exact JL 1.2.9 version gate; `compat/JustLevelingCompat.java` - hide JL tabs?
 - `mixin/InvTabsMixinPlugin.java` + `mixin/compat/JustLevelingDrawTabsMixin.java` - the gated JL mixin
 - `client/WidgetCapture.java` - finds (and hides) the buttons `widget` tabs press, at screen init
+- `client/DarkTheme.java` - hidden `dark_menus` pack, on/off per resource load (`darkTheme`), JL font colour;
+  `tools/DarkTextures.java` + `tools/dark-textures.txt` - generate `src/main/resources/resourcepacks/dark_menus`
+  from the instance's jars (rerun after updating any of those mods)
+- `compat/SmoothGuiCompat.java` - Smooth GUI's slide-in offset for rows drawn in `Render.Post`
 - `tab/StaticCall.java` - public static method by name (`static_method` action, `available_when`); `tab/TabCondition.java` - `available_when`
 - `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, travelersbackpack, confluence, antique_atlas, aptitudes, parcool, confluence_soulcerer)
 - Dev test: `run\mods` holds copies from the instance (gitignored): antique-atlas + surveyor 2.1.1, Confluence 1.2.13 + curios 9.6.1 + geckolib 4.9.6,
@@ -146,7 +150,15 @@ Phases (one or more sessions each; build and test after each):
    vanilla greys to the dark pack's (learned from its `container/inventory.png` vs vanilla); detection by selected pack
    name (`Default-Dark-Mode`), re-checked on every reload; JL header text via `Utils.FONT_COLOR` (public static int,
    default `Color(62,62,62)`). The dark pack's text shader only lightens vanilla's label grey. Licence check needed
-   before any public release (derived art).
+   before any public release (derived art). **Done 2026-12-12 (DESIGN.md "Dark theme"): 30 textures, including every
+   Curios slot icon in the pack (TerraCurio's, bundled in Confluence, was the one the user saw). User-tested in the dev
+   client with the dark pack on: works. Not tried: turning the dark pack off/on, and `darkTheme = OFF`.**
+
+Next (not started):
+- Install the phase 7 jar in the instance (user does it, or asks) and check the full pack: menus with the dark pack,
+  the `dark theme for mod menus` log line, Cataclysm/Iron's/Ammo Box/Ace's slot icons (not in the dev client).
+- Inventory Profiles Next's "≡" button above the inventory panel's top-left corner overlaps the first tab (user: later).
+- After updating Traveler's Backpack, Confluence, JL or Curios, rerun `tools/DarkTextures.java` and compare paths.
 
 Open questions:
 - Player-head icon: uses `ResolvableProfile(player.getGameProfile())` on a player head stack. Check in game that the
@@ -162,6 +174,14 @@ and worked with `-Root D:\Claude\MKS4`. The template's `neoforge.mods.toml` ende
 It was changed here to forward slashes and the real `_archive` path. The skeleton now builds.
 
 ## Log
+- 2026-12-12: phase 6 committed (43f42d3). Phase 7: learned the dark pack's rule (grey × 0.4) from vanilla container
+  textures; `tools/DarkTextures.java` (options keep/white/dark, nested jars `outer!inner`) with side-by-side previews
+  checked for every file; `DarkTheme` pack via `AddPackFindersEvent` (required, TOP, hidden; `openFull` decides per
+  load); config `darkTheme`/`darkThemePacks`; JL `Utils.FONT_COLOR`. Dev `run\resourcepacks` gained the dark pack
+  (enabled in `run\options.txt`). User test 1: menus dark, but Curios ring slots still light. Darkened Curios' and the
+  pack's slot icons (scan of `data/*/curios/slots`): no change. A temporary debug listener showed our pack does win
+  for `curios:textures/slot/*`; the rings were TerraCurio's `terra_curio:slot/accessory` (jar inside Confluence's
+  jar, missed by the scan). Added it; rescanned all bundled jars (only one). User-tested: works. Committed.
 - 2026-12-12: phase 6. Full-pack test by the user (phase 5 jar in the instance): loaded fine. The client log's only
   invtabs ERROR was "no 'inventory' tab definition" from NeoForge's early resource load (no tab files yet); now a
   debug line and no summary line. The log's critical MixinTransformerError is ironsable's (known pack issue). Added

@@ -22,7 +22,22 @@ public final class TabsConfig {
     public static final ModConfigSpec.BooleanValue ENABLED;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> TAB_ORDER;
     public static final ModConfigSpec.EnumValue<CloseFullScreen> FULL_SCREEN_MENUS_CLOSE_TO;
+    public static final ModConfigSpec.EnumValue<DarkTheme> DARK_THEME;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> DARK_THEME_PACKS;
     private static final Map<String, TabSettings> TABS = new LinkedHashMap<>();
+
+    /** Dark textures for other mods' menus (built-in hidden resource pack, see client/DarkTheme). */
+    public enum DarkTheme implements TranslatableEnum {
+        /** On while a resource pack named in darkThemePacks is enabled. */
+        AUTO,
+        ON,
+        OFF;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable("invtabs.configuration.darkTheme." + name().toLowerCase(Locale.ROOT));
+        }
+    }
 
     /** Where closing a full-screen menu that a tab opened goes. */
     public enum CloseFullScreen implements TranslatableEnum {
@@ -69,6 +84,13 @@ public final class TabsConfig {
                         "Confluence's) always close to the game, as the inventory does. A menu opened with the mod's own key",
                         "closes to the game.")
                 .defineEnum("fullScreenMenusCloseTo", CloseFullScreen.PREVIOUS_TAB);
+        DARK_THEME = b.comment("Dark textures for other mods' menus that a dark GUI resource pack misses (Traveler's Backpack,",
+                        "Confluence's extra inventory, Aptitudes, Curios). AUTO = on while a resource pack named in",
+                        "darkThemePacks is enabled, ON = always, OFF = never. Changing it reloads resources.")
+                .defineEnum("darkTheme", DarkTheme.AUTO);
+        DARK_THEME_PACKS = b.comment("Resource packs that turn the dark theme on in AUTO mode: any enabled pack whose id contains one",
+                        "of these (ignoring case), e.g. \"file/Default-Dark-Mode-1.20.2+-2025.5.0.zip\".")
+                .defineListAllowEmpty("darkThemePacks", List.of("Default-Dark-Mode"), () -> "", TabsConfig::isString);
 
         b.comment("One section per tab. A tab only appears when its mod is installed. The inventory tab is always shown.")
                 .translation("invtabs.configuration.tabs").push("tabs");
@@ -125,6 +147,14 @@ public final class TabsConfig {
 
     public static CloseFullScreen fullScreenMenusCloseTo() {
         return SPEC.isLoaded() ? FULL_SCREEN_MENUS_CLOSE_TO.get() : CloseFullScreen.PREVIOUS_TAB;
+    }
+
+    public static DarkTheme darkTheme() {
+        return SPEC.isLoaded() ? DARK_THEME.get() : DarkTheme.AUTO;
+    }
+
+    public static List<? extends String> darkThemePacks() {
+        return SPEC.isLoaded() ? DARK_THEME_PACKS.get() : List.of("Default-Dark-Mode");
     }
 
     /** False only if the tab has a section and it is switched off. */

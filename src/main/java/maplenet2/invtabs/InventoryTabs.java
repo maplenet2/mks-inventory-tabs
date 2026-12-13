@@ -1,5 +1,6 @@
 package maplenet2.invtabs;
 
+import maplenet2.invtabs.client.DarkTheme;
 import maplenet2.invtabs.client.TabEvents;
 import maplenet2.invtabs.config.TabsConfig;
 import maplenet2.invtabs.tab.TabRegistry;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,7 +33,11 @@ public final class InventoryTabs {
 
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(new TabRegistry.Loader()));
         modBus.addListener(ModConfigEvent.Loading.class, e -> onConfig(e.getConfig()));
-        modBus.addListener(ModConfigEvent.Reloading.class, e -> onConfig(e.getConfig()));
+        modBus.addListener(ModConfigEvent.Reloading.class, e -> {
+            onConfig(e.getConfig());
+            if (e.getConfig().getSpec() == TabsConfig.SPEC) DarkTheme.onConfigChanged();
+        });
+        modBus.addListener(AddPackFindersEvent.class, DarkTheme::onAddPackFinders);
 
         TabEvents.register(NeoForge.EVENT_BUS);
         LOGGER.info("[Inventory Tabs] Loaded (client); tabs are listed after resources load.");
