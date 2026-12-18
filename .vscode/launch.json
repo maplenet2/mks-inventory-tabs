@@ -9,14 +9,14 @@
         "group": "Mod Development - invtabs",
         "order": 0
       },
-      "projectName": "invtabs-_template",
+      "projectName": "invtabs",
       "mainClass": "net.neoforged.devlaunch.Main",
       "args": [
-        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\clientRunProgramArgs.txt"
+        "@D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\build\\moddev\\clientRunProgramArgs.txt"
       ],
       "vmArgs": [
-        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\clientRunVmArgs.txt",
-        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\_template\\bin\\main"
+        "@D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\build\\moddev\\clientRunVmArgs.txt",
+        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {},
@@ -31,14 +31,14 @@
         "group": "Mod Development - invtabs",
         "order": 1
       },
-      "projectName": "invtabs-_template",
+      "projectName": "invtabs",
       "mainClass": "net.neoforged.devlaunch.Main",
       "args": [
-        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\serverRunProgramArgs.txt"
+        "@D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\build\\moddev\\serverRunProgramArgs.txt"
       ],
       "vmArgs": [
-        "@D:\\Claude\\MKS4\\_template\\build\\moddev\\serverRunVmArgs.txt",
-        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\_template\\bin\\main"
+        "@D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\build\\moddev\\serverRunVmArgs.txt",
+        "-Dfml.modFolders\u003dinvtabs%%D:\\Claude\\MKS4\\mods\\Inventory-Tabs\\bin\\main"
       ],
       "cwd": "${workspaceFolder}\\run",
       "env": {},
