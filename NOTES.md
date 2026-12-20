@@ -143,6 +143,8 @@ Open questions:
   The real instance is still needed for the full-pack check (other mods' buttons, Just Leveling, the dark GUI pack).
 
 ## Log
+- 2026-12-19: `.gitattributes` `* text=auto eol=lf` (with `core.autocrlf=true` the working tree would get CRLF
+  on checkout). All files were already LF in the repo. No code change.
 - 2026-12-17 (retro): phase detail, template notes and early log entries moved to `notes-archive\notes-2026-12.md`
   (public once pushed, like this file); `.vscode\launch.json` run configs point at this project instead of
   `_template`. Tagged `v1.0.0` on 05f9a69 (the 1.0.0 source). No code change.
