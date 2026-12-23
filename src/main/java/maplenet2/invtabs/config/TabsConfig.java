@@ -99,6 +99,8 @@ public final class TabsConfig {
         tab(b, "confluence", "Confluence",
                 "Hide Confluence's tree button next to the inventory. Takes effect the next time the inventory opens.", null);
         tab(b, "confluence_soulcerer", "Soulcerer Overview (Confluence)", null, null);
+        tab(b, "ftbquests", "Quests (FTB Quests)", null, null);
+        tab(b, "ftbteams", "My Team (FTB Teams)", null, null);
         tab(b, "parcool", "ParCool Skill Tree", null, null);
         tab(b, "travelersbackpack", "Traveler's Backpack", null, "while no backpack is worn on your back");
         b.pop();

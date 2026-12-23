@@ -4,8 +4,8 @@ Puts other mods' menus and buttons into tabs above the player inventory.
 
 Made by maplenet2 exclusively for the MKS modpacks. It is unlisted: it ships only inside those packs.
 
-> **Status:** finished for MKS4: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree and
-> Soulcerer Overview tabs, with scrolling, Curios and Smooth GUI support, and dark menus with the dark GUI pack. See `NOTES.md`.
+> **Status:** finished for MKS4: Inventory, Quests, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree,
+> Soulcerer Overview and My Team tabs, with scrolling, Curios and Smooth GUI support, and dark menus with the dark GUI pack. See `NOTES.md`.
 
 - Minecraft 1.21.1, NeoForge 21.1.x
 - Side: **client only**. Players install it; servers don't need it, and it does nothing on a server.
@@ -18,6 +18,8 @@ Open your inventory (E) and a row of tabs appears along the top:
 | Tab | Shown when | Opens |
 | --- | --- | --- |
 | Inventory | always | the normal inventory. Curios' screen counts as part of it, so the row shows there too |
+| Quests | FTB Quests is installed | the quest book. It fills the screen, so the tab row isn't shown on it; Esc takes you back |
+| My Team | FTB Teams is installed | your FTB team. The tab row isn't shown on it; Esc takes you back |
 | Traveler's Backpack | Traveler's Backpack is installed | the backpack on your back. Greyed out (or hidden, see below) while you aren't wearing one |
 | Confluence | Confluence: Otherworld is installed | the extra inventory (replaces the small tree button) |
 | Antique Atlas | Antique Atlas is installed | the map, the same as pressing M (atlas item icon) |
@@ -69,8 +71,8 @@ A misspelt id is reported in the log line (see "Checking that it works").
 tabOrder = ["antique_atlas", "aptitudes"]
 ```
 
-The ids are `inventory`, `travelersbackpack`, `confluence`, `antique_atlas`, `aptitudes`, `parcool` and
-`confluence_soulcerer` (that is the default order).
+The ids are `inventory`, `travelersbackpack`, `antique_atlas`, `aptitudes`, `ftbquests`, `confluence`, `parcool`,
+`confluence_soulcerer` and `ftbteams` (that is the default order).
 
 ## Closing menus
 
@@ -112,7 +114,7 @@ JDK 21 and an internet connection the first time. No Gradle install needed.
 gradlew.bat build
 ```
 
-The jar is created at `build\libs\invtabs-neoforge-1.21.1-1.0.0.jar`. To release a new version, change
+The jar is created at `build\libs\invtabs-neoforge-1.21.1-1.2.0.jar`. To release a new version, change
 `mod_version` in `gradle.properties`.
 
 ## License

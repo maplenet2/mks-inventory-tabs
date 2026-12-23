@@ -31,7 +31,7 @@ Resource packs (and KubeJS client assets) can add tabs, or replace a built-in on
 | `available_when` | object | Optional. `{"method": "pkg.Class.method", "args": ["player"], "hint": "translation.key"}`: a public static `boolean` method (via `StaticCall`, no compile dependency). While it returns false the tab is greyed out (dimmed, hint as a grey second tooltip line, clicks do nothing) or hidden, per `[tabs.<id>] whenUnavailable`. Cached once per client tick; if the call throws, the tab counts as available (logged once). A missing method skips the tab with the reason in the startup line. Never applied to the selected tab. Used by Traveler's Backpack (`AttachmentUtils.isWearingBackpack`). |
 | `frame` | `"none"`, `{ "width": w, "height": h }` or `{ "methods": [x, y, width, height] }` | For non-container screens. `"none"`: the screen fills the window (Confluence's Soul Overview), so the bar is never drawn on it; the tab still opens it and the close rules still apply. Object forms also take `"skip_if": "method"`: a public no-arg `boolean` method on the screen; while it returns true the bar is not drawn (ParCool's `isFullscreen`). Either a centred panel of a fixed size, or the names of four public no-arg `int` methods on the screen. The methods are called through `MethodHandle`s cached per screen class, which follows the mod's own layout (Antique Atlas full-screen). Default: centred 176×166. Optional `"joins_tab": true` (either form): the screen draws a vanilla-style panel there, so the selected tab overlaps its top edge by 4 px and joins it, as on the inventory (Aptitudes). Default false: every tab stops at the panel edge (right for the Atlas book). Container screens use their real `leftPos/topPos/imageWidth`. |
 
-Built-in files (the order the user chose on 2026-12-12: Inventory 0, Traveler's Backpack 10, Confluence 20, Antique Atlas 30, Aptitudes 40, ParCool 50, Soulcerer Overview 60):
+Built-in files (the order the user chose on 2026-12-23: Inventory 0, Traveler's Backpack 10, Antique Atlas 20, Aptitudes 30, FTB Quests 40, Confluence 50, ParCool 60, Soulcerer Overview 70, FTB Teams 80). `ftbquests.json` and `ftbteams.json` are described in TARGETS.md:
 
 ```jsonc
 // inventory.json
@@ -40,33 +40,33 @@ Built-in files (the order the user chose on 2026-12-12: Inventory 0, Traveler's 
 
 // aptitudes.json  (Just Leveling Fork)
 { "id": "aptitudes", "requires_mod": "justlevelingfork", "title": "screen.aptitude.title",
-  "icon": { "item": "justlevelingfork:leveling_book" }, "order": 40,
+  "icon": { "item": "justlevelingfork:leveling_book" }, "order": 30,
   "open": { "type": "screen", "class": "com.seniors.justlevelingfork.client.screen.JustLevelingScreen" },
   "screens": ["com.seniors.justlevelingfork.client.screen.JustLevelingScreen"],
   "close_to": "mod", "frame": { "width": 176, "height": 166, "joins_tab": true } }
 
 // antique_atlas.json
 { "id": "antique_atlas", "requires_mod": "antique_atlas", "title": "invtabs.tab.antique_atlas",
-  "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 }, "order": 30,
+  "icon": { "texture": "antique_atlas:textures/item/atlas.png", "size": 16 }, "order": 20,
   "open": { "type": "keybind", "key": "key.antique_atlas.open" },
   "screens": ["folk.sisby.antique_atlas.gui.AtlasScreen"],
   "frame": { "methods": ["getGuiX", "getGuiY", "getWidth", "getHeight"] } }
 
 // confluence.json
 { "id": "confluence", "requires_mod": "confluence", "title": "invtabs.tab.confluence",
-  "icon": { "sprite": "confluence:widget/extra_inventory_button" }, "order": 20,
+  "icon": { "sprite": "confluence:widget/extra_inventory_button" }, "order": 50,
   "open": { "type": "widget", "sprite": "confluence:widget/extra_inventory_button", "hide_original": true, "press_anywhere": true },
   "screens": ["org.confluence.mod.client.gui.container.ExtraInventoryScreen"] }
 
 // confluence_soulcerer.json  (Confluence's Soul Overview: fills the window, so no bar on it)
 { "id": "confluence_soulcerer", "requires_mod": "confluence", "title": "key.confluence.soulcerer.overview",
-  "icon": { "item": "confluence:soulcerer_emblem" }, "order": 60,
+  "icon": { "item": "confluence:soulcerer_emblem" }, "order": 70,
   "open": { "type": "keybind", "key": "key.confluence.soulcerer.overview" },
   "screens": ["org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen"], "frame": "none" }
 
 // parcool.json
 { "id": "parcool", "requires_mod": "parcool", "title": "invtabs.tab.parcool",
-  "icon": { "item": "parcool:parcool_guide" }, "order": 50,
+  "icon": { "item": "parcool:parcool_guide" }, "order": 60,
   "open": { "type": "static_method", "method": "com.alrex.parcool.client.gui.GuiHelper.openSkillTreeGui", "args": ["player"] },
   "screens": ["com.alrex.parcool.client.gui.screen.ParCoolTabletScreen"],
   "frame": { "width": 256, "height": 160, "skip_if": "isFullscreen" } }
@@ -147,6 +147,14 @@ once by name with `Class.getMethods()` (public, static, matching parameters), th
 `MethodHandle` (`StaticCall.java`, shared with `available_when`). A missing method skips the tab with the reason. On
 click: `Screens.closeAll`, `ReturnToTab.expect(tab, true)` (before the call, since the screen opens during it; the
 fallback reopens the inventory if nothing opens), then the call. Exceptions are logged.
+
+`"close_screen": false` (FTB Teams): the method only asks the server, and the screen opens when the answer arrives. The
+current screen stays until then, with no time limit (`ReturnToTab.expectOver`). FTB's screens then try to reopen that same
+screen object when they close; for a container screen its menu is already closed, so `onOpening` cancels that one opening
+and the normal return to the previous tab runs instead.
+
+Tabs that share a screen class (`ftbquests`, `ftbteams`: both `ScreenWrapper`) are told apart by the tab that was
+clicked (`TabRegistry.isScreenOf`), not by `tabFor`.
 
 ### `inventory` - the built-in Inventory tab
 `Screens.openInventory`: if the current screen is another container screen, call `onClose()`, the Esc path. Its own

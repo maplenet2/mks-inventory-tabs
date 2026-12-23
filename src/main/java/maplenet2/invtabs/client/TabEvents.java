@@ -121,7 +121,7 @@ public final class TabEvents {
 
     private static void onOpening(ScreenEvent.Opening e) {
         DarkTheme.onScreenOpening();
-        if (!e.isCanceled()) ReturnToTab.onOpening(e.getNewScreen());
+        if (!e.isCanceled() && ReturnToTab.onOpening(e.getNewScreen())) e.setCanceled(true);
     }
 
     private static void onClosing(ScreenEvent.Closing e) {

@@ -73,6 +73,17 @@ public final class TabRegistry {
         return tab == NONE ? null : tab;
     }
 
+    /**
+     * True if this tab lists the screen's class or a superclass. Unlike {@link #tabFor}, this also works for tabs that
+     * share one screen class: every FTB window is a {@code ScreenWrapper}.
+     */
+    public static boolean isScreenOf(TabDefinition tab, Screen screen) {
+        for (Class<?> c = screen.getClass(); c != null && c != Screen.class; c = c.getSuperclass()) {
+            if (tab.screens().contains(c.getName())) return true;
+        }
+        return false;
+    }
+
     private static TabDefinition lookup(Class<?> cls) {
         for (Class<?> c = cls; c != null && c != Screen.class && c != Object.class; c = c.getSuperclass()) {
             String name = c.getName();

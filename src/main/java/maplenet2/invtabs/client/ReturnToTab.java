@@ -33,6 +33,8 @@ public final class ReturnToTab {
     @Nullable private static TabDefinition returnTab;
     /** The open screen whose closing returns. */
     @Nullable private static Screen target;
+    /** The screen that was still open when the tab's screen replaced it ({@link #expectOver}). */
+    @Nullable private static Screen covered;
     private static boolean pending;
     /** Ticks left before the inventory reopens if no screen opened. 0 = no fallback. */
     private static int fallbackTicks;
@@ -62,8 +64,19 @@ public final class ReturnToTab {
         expected = tab;
         returnTab = clickOrigin;
         target = null;
+        covered = null;
         pending = false;
         fallbackTicks = fallbackIfNothingOpens ? WAIT_TICKS : 0;
+    }
+
+    /**
+     * Like {@link #expect}, for a screen that opens over {@code current} once the server answers. FTB's screens remember
+     * that screen and reopen the same object when they close. A container screen is dead by then (its menu is closed),
+     * so {@link #onOpening} blocks that and the usual return opens the tab afresh.
+     */
+    public static void expectOver(TabDefinition tab, @Nullable Screen current) {
+        expect(tab, false);
+        covered = current;
     }
 
     /** A tab ran its action and its screen hasn't opened yet (e.g. a menu the server opens). */
@@ -75,26 +88,36 @@ public final class ReturnToTab {
         expected = null;
         returnTab = null;
         target = null;
+        covered = null;
         pending = false;
         fallbackTicks = 0;
     }
 
-    static void onOpening(Screen newScreen) {
-        if (expected != null && target == null && TabRegistry.tabFor(newScreen) == expected) {
+    /** @return true if this screen must not open (the caller cancels the event) */
+    static boolean onOpening(Screen newScreen) {
+        if (covered != null && newScreen == covered) {
+            covered = null;
+            return true;
+        }
+        if (expected != null && target == null && TabRegistry.isScreenOf(expected, newScreen)) {
             fallbackTicks = 0;
             // Decided on the real screen: "auto" returns only from full-screen (non-container) menus.
             if (expected.closeTo().resolve(newScreen) == CloseTo.INVENTORY
                     && TabsConfig.fullScreenMenusCloseTo() != TabsConfig.CloseFullScreen.GAME) {
                 target = newScreen;
             } else {
+                Screen stillCovered = covered;
                 disarm();
+                covered = stillCovered;
             }
-        } else if (target != null && newScreen != target && TabRegistry.tabFor(newScreen) == expected) {
+        } else if (target != null && newScreen != target && TabRegistry.isScreenOf(expected, newScreen)) {
             // The menu opened another screen of the same tab (ParCool: skill tree -> settings): follow it.
             target = newScreen;
+            pending = false; // FTB's sub-windows close to "no screen" first, then reopen the quest book
         } else if (newScreen != target) {
             disarm();
         }
+        return false;
     }
 
     static void onClosing(Screen screen) {

@@ -1,0 +1,10 @@
+{
+  "id": "ftbquests",
+  "requires_mod": "ftbquests",
+  "title": "sidebar_button.ftbquests.quests",
+  "icon": { "item": "ftbquests:book" },
+  "order": 40,
+  "open": { "type": "static_method", "method": "dev.ftb.mods.ftbquests.client.ClientQuestFile.openGui" },
+  "screens": ["dev.ftb.mods.ftblibrary.ui.ScreenWrapper"],
+  "frame": "none"
+}

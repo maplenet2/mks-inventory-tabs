@@ -1,0 +1,10 @@
+{
+  "id": "ftbteams",
+  "requires_mod": "ftbteams",
+  "title": "sidebar_button.ftbteams.my_team",
+  "icon": { "texture": "ftbteams:textures/teams.png", "size": 16 },
+  "order": 80,
+  "open": { "type": "static_method", "method": "dev.ftb.mods.ftbteams.net.OpenGUIMessage.sendToServer", "close_screen": false },
+  "screens": ["dev.ftb.mods.ftblibrary.ui.ScreenWrapper"],
+  "frame": "none"
+}

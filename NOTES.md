@@ -5,7 +5,7 @@ Design detail lives in [DESIGN.md](DESIGN.md); per-mod research and the "add a n
 
 | | |
 | --- | --- |
-| Status | phases 1-7 done and user-tested (7 tabs: Inventory, Traveler's Backpack, Confluence, Antique Atlas, Aptitudes, ParCool Skill Tree, Soulcerer Overview; Curios screen on the Inventory tab; Smooth GUI compat; dark theme for other mods' menus). Phase 7 jar installed and tested in the instance; public repo github.com/maplenet2/mks-inventory-tabs (`origin`; the user pushes) |
+| Status | 1.2.0, all user-tested (9 tabs: Inventory, Traveler's Backpack, Antique Atlas, Aptitudes, FTB Quests, Confluence, ParCool Skill Tree, Soulcerer Overview, FTB My Team; Curios screen on the Inventory tab; Smooth GUI compat; dark theme for other mods' menus). Phase 7 jar installed and tested in the instance; public repo github.com/maplenet2/mks-inventory-tabs (`origin`; the user pushes) |
 | Mod id / jar | `invtabs` / `build\libs\invtabs-neoforge-1.21.1-<version>.jar` |
 | Package | `maplenet2.invtabs` |
 | Side | client only (`@Mod(dist = Dist.CLIENT)`); the server never loads it |
@@ -48,7 +48,7 @@ opened from.
   from the instance's jars (rerun after updating any of those mods)
 - `compat/SmoothGuiCompat.java` - Smooth GUI's slide-in offset for rows drawn in `Render.Post`
 - `tab/StaticCall.java` - public static method by name (`static_method` action, `available_when`); `tab/TabCondition.java` - `available_when`
-- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, travelersbackpack, confluence, antique_atlas, aptitudes, parcool, confluence_soulcerer)
+- `src/main/resources/assets/invtabs/invtabs/tabs/*.json` - built-in tabs (inventory, ftbquests, ftbteams, travelersbackpack, confluence, antique_atlas, aptitudes, parcool, confluence_soulcerer)
 - Dev test: `run\mods` holds copies from the instance (gitignored): antique-atlas + surveyor 2.1.1, Confluence 1.2.13 + curios 9.6.1 + geckolib 4.9.6,
   justlevelingfork 1.2.9 + architectury 13.0.12 + YACL 3.8.2 + cloth-config 15.0.140
 
@@ -61,6 +61,9 @@ opened from.
 - Full checklist: DESIGN.md "Test checklist".
 
 ## Decisions
+- 2026-12-23 (user): tabs for FTB Quests and FTB Teams are the main way to open them; FTB's own buttons are hidden and
+  their keys stay unbound. Default order: Inventory, Traveler's Backpack, Antique Atlas, Aptitudes, FTB Quests, Confluence,
+  ParCool, Soulcerer Overview, FTB Teams (replaces the 2026-12-12 order).
 - 2026-12-12 (user): public GitHub repo https://github.com/maplenet2/mks-inventory-tabs, licence stays MIT for now.
   The repo includes the darkened copies of other mods' textures (`resourcepacks/dark_menus`); the user chose public.
 - 2026-12-12 (user): renamed to **"MKS Inventory Tabs"**, an exclusive, unlisted mod for the MKS modpacks by maplenet2.
@@ -143,6 +146,14 @@ Open questions:
   The real instance is still needed for the full-pack check (other mods' buttons, Just Leveling, the dark GUI pack).
 
 ## Log
+- 2026-12-23: 1.2.0 (R-043): My Team tab for FTB Teams 2101.1.12 (`OpenGUIMessage.sendToServer`, new `close_screen: false`
+  for `static_method`), new default order from the user, `TabRegistry.isScreenOf` because all FTB windows share one screen
+  class. FTB's own buttons are hidden by MKS4-config. User-tested: order, both FTB tabs, Esc back to each tab, and backpack →
+  My Team → Esc gives a working backpack. Startup line: 9 tabs, no new errors.
+- 2026-12-23: 1.1.0 (R-043, MKS4 progression phase 1): Quests tab for FTB Quests 2101.1.42, `static_method`
+  `ClientQuestFile.openGui()`, frame `none`, order 5 (right after Inventory, because a row of 8 tabs scrolls and the last ones
+  start hidden). `ReturnToTab.onOpening` clears `pending` when a sub-window reopens a screen of the same tab. User-tested;
+  released together with 1.2.0.
 - 2026-12-19: `.gitattributes` `* text=auto eol=lf` (with `core.autocrlf=true` the working tree would get CRLF
   on checkout). All files were already LF in the repo. No code change.
 - 2026-12-17 (retro): phase detail, template notes and early log entries moved to `notes-archive\notes-2026-12.md`

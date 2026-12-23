@@ -42,7 +42,7 @@ public sealed interface OpenAction {
             case "keybind" -> new Keybind(GsonHelper.getAsString(json, "key"), GsonHelper.getAsBoolean(json, "close_screen", true));
             case "widget" -> Widget.parse(json);
             case "screen" -> new ScreenAction(GsonHelper.getAsString(json, "class"));
-            case "static_method" -> new StaticMethod(StaticCall.parse(json, "method"));
+            case "static_method" -> new StaticMethod(StaticCall.parse(json, "method"), GsonHelper.getAsBoolean(json, "close_screen", true));
             default -> throw new JsonParseException(
                     "unknown open type '" + type + "' (known: inventory, keybind, widget, screen, static_method)");
         };
@@ -53,12 +53,17 @@ public sealed interface OpenAction {
      * (which its key handler calls). For mods whose key can't be pressed through {@code KeyMapping.clickCount} because
      * they read it their own way. The current screen is closed first through onClose(), so container menus close
      * properly; the method is expected to open its screen at once.
+     * <p>
+     * {@code "close_screen": false} is for methods that only ask the server, which then makes the client open the screen
+     * (FTB Teams): the current screen stays until the new one replaces it, however long the server takes.
      */
     final class StaticMethod implements OpenAction {
         private final StaticCall call;
+        private final boolean closeScreen;
 
-        StaticMethod(StaticCall call) {
+        StaticMethod(StaticCall call, boolean closeScreen) {
             this.call = call;
+            this.closeScreen = closeScreen;
         }
 
         @Override
@@ -69,8 +74,13 @@ public sealed interface OpenAction {
         @Override
         public void run(Minecraft mc, TabDefinition tab) {
             if (call.problem() != null || mc.player == null) return;
-            Screens.closeAll(mc);
-            ReturnToTab.expect(tab, true); // before the call: the screen opens during it
+            // Before the call: the screen can open during it.
+            if (closeScreen) {
+                Screens.closeAll(mc);
+                ReturnToTab.expect(tab, true);
+            } else {
+                ReturnToTab.expectOver(tab, mc.screen);
+            }
             try {
                 call.call(mc);
             } catch (Throwable t) {

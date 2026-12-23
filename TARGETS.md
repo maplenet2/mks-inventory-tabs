@@ -14,8 +14,31 @@ clone has a different version, check the jar with `javap` (see "Adding a new mod
 | `travelersbackpack` | travelersbackpack | 10.1.42 | `keybind` `key.travelersbackpack.inventory` + `available_when` `AttachmentUtils.isWearingBackpack` | `com.tiviacz.travelersbackpack.client.screens.AbstractBackpackScreen` | done (phase 5), user-tested |
 | `parcool` | parcool | 4.0.2.0 | `static_method` `GuiHelper.openSkillTreeGui(player)` | `com.alrex.parcool.client.gui.screen.ParCoolTabletScreen` | done (phase 5), user-tested |
 | `confluence_soulcerer` | confluence | 1.2.13 | `keybind` `key.confluence.soulcerer.overview` | `org.confluence.mod.client.gui.container.soulcerer.SoulOverviewScreen` (frame `none`) | done (phase 5), user-tested |
+| `ftbquests` | ftbquests | 2101.1.42 (2026-12-23) | `static_method` `ClientQuestFile.openGui()` | `dev.ftb.mods.ftblibrary.ui.ScreenWrapper` (frame `none`) | done (1.1.0), user-tested |
+| `ftbteams` | ftbteams | 2101.1.12 (2026-12-23) | `static_method` `OpenGUIMessage.sendToServer()`, `close_screen: false` | `dev.ftb.mods.ftblibrary.ui.ScreenWrapper` (frame `none`) | done (1.2.0), user-tested |
 
 ---
+
+## FTB Quests 2101.1.42 (FTB Library 2101.1.41)
+- **Source:** the installed jars, decompiled (`jar-find.ps1 -Mod ftbquests -Class ClientQuestFile -Decompile`).
+- **How it opens:** `dev.ftb.mods.ftbquests.client.ClientQuestFile.openGui()`, public static, no arguments. The key
+  `key.ftbquests.quests` has no default binding and calls the same method. It opens nothing (a toast instead) while
+  quests are disabled or locked; our 3-tick fallback then reopens the inventory.
+- **Screen:** `BaseScreen.openGui()` sets `new ScreenWrapper(this)`. **Every** FTB window (Teams, Library config, item
+  pickers) is a `ScreenWrapper`, so they all count as this tab's screen. Harmless with `frame: none` (no bar on them).
+- **Closing:** `BaseScreen.closeGui(true)` first closes to "no screen", then sets the previous screen if there is one. A
+  sub-window therefore fires Closing before the quest book opens again: `ReturnToTab.onOpening` clears `pending`.
+- **Icon:** item `ftbquests:book`. Title reuses FTB's `sidebar_button.ftbquests.quests` ("Quests").
+- FTB's own Quests button is hidden by the pack config `config\ftblibrary-client.snbt` (`configs\MKS4-config`), not by us.
+
+## FTB Teams 2101.1.12 (FTB Library 2101.1.41)
+- **How it opens:** `dev.ftb.mods.ftbteams.net.OpenGUIMessage.sendToServer()`, public static, no arguments. The server
+  answers with `OpenMyTeamGUIMessage`, which runs `FTBTeamsClient.openMyTeamGui(...)` on the client. The key
+  `key.ftbteams.open_gui` has no default binding and sends the same message.
+- **Screen:** `MyTeamScreen` in a `ScreenWrapper`, 80% of the window. `new BaseScreen()` remembers the open screen as its
+  previous screen, hence `close_screen: false` handling (DESIGN.md, `static_method`).
+- **Icon:** `ftbteams:textures/teams.png` (16×16). Title: FTB's `sidebar_button.ftbteams.my_team` ("My Team").
+- FTB's own button is hidden by the same pack config.
 
 ## Antique Atlas 2.1.1+1.21-neoforge
 - **Source:** `_reference\antique-atlas-neoforge`, tag `v2.1.1+1.21-neoforge` + 1 CI commit, so it matches the jar.
