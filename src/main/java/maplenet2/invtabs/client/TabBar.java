@@ -49,16 +49,13 @@ public final class TabBar {
     private static final ResourceLocation ARROW_RIGHT_HOVER = ResourceLocation.withDefaultNamespace("recipe_book/page_forward_highlighted");
 
     private static final int[] frameOut = new int[3];
-    /** Panel bounds. */
     private static int left;
     private static int top;
     private static int width;
     /** The part of the bar that is ours (Just Leveling's own tabs may take its start). */
     private static int barX;
     private static int barWidth;
-    /** x of the first visible tab. */
     private static int rowX;
-    /** How many tabs are drawn. */
     private static int visible;
     private static boolean arrows;
     /** The selected tab overlaps the panel edge (container screens, and frames with joins_tab). */
